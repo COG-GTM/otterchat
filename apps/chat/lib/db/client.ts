@@ -28,11 +28,19 @@ export const db = new Proxy({} as NeonHttpDatabase<typeof schema>, {
   },
 });
 
+// Tables are only added by migrations, so once a URL is known to be migrated the
+// check is skipped for the rest of the process. Not-ready results are rechecked.
+let schemaReadyUrl: string | null = null;
+
 export async function isDatabaseSchemaReady() {
   const url = process.env.DATABASE_URL?.trim();
 
   if (!url) {
     return false;
+  }
+
+  if (schemaReadyUrl === url) {
+    return true;
   }
 
   try {
@@ -49,6 +57,10 @@ export async function isDatabaseSchemaReady() {
     ];
     const result = rows[0];
     const ready = Boolean(result?.chat_ready && result.chat_event_ready);
+
+    if (ready) {
+      schemaReadyUrl = url;
+    }
 
     return ready;
   } catch {
