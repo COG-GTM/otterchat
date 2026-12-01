@@ -161,30 +161,32 @@ export async function importChat(
 }
 
 export async function getChatForUser(chatId: string, userId: string): Promise<ActiveChat | null> {
-  const [row] = await db
-    .select({
-      id: chat.id,
-      title: chat.title,
-      eveSession: chat.eveSession,
-      pendingUserMessage: chat.pendingUserMessage,
-      pendingUserMessageCreatedAt: chat.pendingUserMessageCreatedAt,
-    })
-    .from(chat)
-    .where(and(eq(chat.id, chatId), eq(chat.userId, userId)))
-    .limit(1);
+  const [[row], events] = await db.batch([
+    db
+      .select({
+        id: chat.id,
+        title: chat.title,
+        eveSession: chat.eveSession,
+        pendingUserMessage: chat.pendingUserMessage,
+        pendingUserMessageCreatedAt: chat.pendingUserMessageCreatedAt,
+      })
+      .from(chat)
+      .where(and(eq(chat.id, chatId), eq(chat.userId, userId)))
+      .limit(1),
+    db
+      .select({
+        createdAt: chatEvent.createdAt,
+        event: chatEvent.event,
+      })
+      .from(chatEvent)
+      .innerJoin(chat, eq(chat.id, chatEvent.chatId))
+      .where(and(eq(chatEvent.chatId, chatId), eq(chat.userId, userId)))
+      .orderBy(asc(chatEvent.eventIndex)),
+  ]);
 
   if (!row) {
     return null;
   }
-
-  const events = await db
-    .select({
-      createdAt: chatEvent.createdAt,
-      event: chatEvent.event,
-    })
-    .from(chatEvent)
-    .where(eq(chatEvent.chatId, chatId))
-    .orderBy(asc(chatEvent.eventIndex));
 
   const eventValues = events.map((eventRow) => eventRow.event);
   const pendingMessageCreatedAt = row.pendingUserMessageCreatedAt;
