@@ -864,7 +864,8 @@ When making changes to the chat flow, verify:
 
 1. Root page renders without layout shift.
 2. Signed-out users in production can start one anonymous chat without signing
-   in; a second new chat prompts them to sign in.
+   in; after that the home composer and the sidebar's New session button are
+   disabled, with a tooltip explaining the limit.
 3. First message creates a chat and appears immediately after navigation.
 4. Follow-up messages appear optimistically.
 5. Assistant text streams without replacing older messages.
