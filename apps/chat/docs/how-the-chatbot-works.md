@@ -230,7 +230,9 @@ When the user submits the first message:
 
 1. The input is trimmed.
 2. If setup is incomplete, an error toast explains what is missing.
-3. If the user is not signed in, `requestSignIn(message)` opens the auth modal
+3. If the user is not signed in and can still use the anonymous first chat (see
+   Anonymous First Chat), the page starts an anonymous session and navigates to
+   a provisional chat. Otherwise `requestSignIn(message)` opens the auth modal
    and saves the draft in `sessionStorage`.
 4. If the user is signed in, `createChatAction({ pendingUserMessage: message })`
    creates a chat row.
@@ -262,12 +264,18 @@ The `AgentChatController` is provided by `AgentChatSession`:
 ```ts
 type AgentChatController = {
   reset: () => void;
-  sendMessage: (text: string, draftHandlers: DraftHandlers) => Promise<void>;
+  sendMessage: (
+    text: string,
+    draftHandlers: DraftHandlers,
+    options?: SendMessageOptions, // { attachments, imageModelId, textModelId }
+  ) => Promise<void>;
   stop: () => void;
 };
 ```
 
-The session composer calls `controller.sendMessage(text, handlers)`.
+The session composer calls `controller.sendMessage(text, handlers, { attachments,
+imageModelId, textModelId })`; without the options no files are sent and the
+default models are used.
 
 If the route loaded a `pendingUserMessage`, `SessionChatPage` auto-consumes it
 once:
