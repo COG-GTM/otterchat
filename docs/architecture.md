@@ -62,7 +62,9 @@ runtime at same-origin `/eve/v1/*`. The browser talks to eve with
   cursors in localStorage. Production uses Neon Auth and Neon Postgres
   (`chat`, `chat_event`) through Drizzle for signed-in users; deployments without
   that config fail closed. A signed-out visitor's anonymous first chat stays in
-  browser storage and is imported into Neon when they sign in.
+  browser storage and is imported into Neon when they sign in, if it has a saved
+  eve session and at most 2,000 stream events (a chat without a session is
+  dropped; a failed import is retried silently on a later load).
 - **Flags and telemetry**: Vercel Flags SDK with the LaunchDarkly adapter
   (`lib/launchdarkly-flag.ts`, declarations in `lib/flags.ts`, which is empty
   on `main`; discovery at `/.well-known/vercel/flags`), Vercel Analytics and Toolbar, and
@@ -115,8 +117,10 @@ and post-trains on those preferences:
    (H200, LoRA weights on the `otterimage-flux2-finetune` Modal Volume;
    `Modal-Key` / `Modal-Secret` headers) that returns an image for a prompt
    and seed.
-3. `apps/vote` asks the current (`OTTERIMAGE_URL`) and optional previous
-   (`OTTERIMAGE_PREVIOUS_URL`) endpoints for image pairs, uploads them to
+3. `apps/vote` renders each pair from one endpoint, the current
+   (`OTTERIMAGE_URL`) or optional previous (`OTTERIMAGE_PREVIOUS_URL`) model
+   picked per request, as two seeds of the same prompt (pairs never compare the
+   two models), uploads them to
    Vercel Blob and stores them as `vote_pair` rows. A `proxy.ts` cookie
    (`otter_voter`) identifies voters; `vote` rows record each choice.
 4. `GET /api/export` (behind `INGEST_TOKEN`) exports the preferences, which

@@ -624,7 +624,10 @@ turns that cookie into an eve principal. The visitor can keep sending follow-ups
 in that chat, but once it exists the home composer is disabled with "You've used
 your free session. Sign in to start a new one."
 After sign-in, `claimAnonChatAction` moves the chat to the user and clears the
-cookie.
+cookie. It rejects chats with more than 2,000 stream events; `agent-chat-shell.tsx`
+catches that error without showing it and keeps the local copy (it retries on a
+later load). A local anonymous chat with no saved eve session is deleted instead
+of imported.
 
 ## Setup Readiness
 
