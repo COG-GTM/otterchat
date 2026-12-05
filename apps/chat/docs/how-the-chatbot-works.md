@@ -28,7 +28,7 @@ Important files:
 | `agent/channels/eve.ts` | Configures the eve web channel, auth adapters, model headers, and the upload policy. |
 | `agent/instrumentation.ts` | Starts `@sentry/node` in the eve agent runtime so tool errors reach Sentry. |
 | `agent/skills/plan_a_trip.md` | The agent's trip-planning skill. |
-| `proxy.ts` | Lets only GET, HEAD and server-action POSTs reach page routes; redirects other POSTs with 303 and rejects other methods with 405. |
+| `proxy.ts` | Lets only GET, HEAD and `Next-Action` (server action) requests reach page routes; redirects other POSTs with 303 and rejects other methods with 405. |
 | `next.config.ts` | Wraps the app with `withEve(nextConfig)`, which mounts the `/eve/v1/*` routes. |
 | `app/(chat)/layout.tsx` | Renders the static chat shell immediately, then streams viewer/setup/sidebar data through Suspense. |
 | `app/(chat)/page.tsx` | Root chat screen. Creates a new chat row and navigates into `/chat/[id]`. |
@@ -98,8 +98,8 @@ Suspense boundaries.
 
 ### Page Route Requests
 
-Page routes are partially prerendered, and only GET, HEAD and server-action
-POSTs (sent with a `Next-Action` header) should reach them. `proxy.ts` matches
+Page routes are partially prerendered, and only GET, HEAD and server actions
+(any request with a `Next-Action` header) should reach them. `proxy.ts` matches
 `/`, `/index`, `/chat/*`, `/auth/*` and `/sentry-example-page`: any other POST
 (scanners, no-JS form posts) is answered with a 303 redirect to the same URL, so
 the browser retries it as a GET and 307 redirects that keep the POST (for
@@ -682,7 +682,8 @@ otherwise. `lib/otterimage.ts` can call the otterimage Modal endpoint
 for how otterimage is trained and served.
 
 Attachments are sent as eve file parts (`lib/chat/attachments.ts`). The channel
-upload policy accepts PNG, JPEG, WebP, GIF, and PDF up to 8 MB.
+upload policy accepts PNG, JPEG, WebP, GIF, and PDF up to 8 MB, and the composer
+accepts at most four files per message.
 
 ## Feature Flags And Error Reporting
 
@@ -705,8 +706,8 @@ does not capture its own errors yet.
 
 ## Message Limits
 
-The app does not rate limit requests. The only send-side limit is message
-length (8,000 characters), enforced in the composer and again in server actions
+The app does not rate limit requests. The send-side limits are four attachments
+per message (composer only) and message length (8,000 characters), enforced in the composer and again in server actions
 before creating chats or saving pending messages.
 
 ## Message Rendering
@@ -859,7 +860,8 @@ the other channel's message and session semantics.
 When making changes to the chat flow, verify:
 
 1. Root page renders without layout shift.
-2. Unauthenticated users can type, then are prompted to sign in.
+2. Signed-out users in production can start one anonymous chat without signing
+   in; a second new chat prompts them to sign in.
 3. First message creates a chat and appears immediately after navigation.
 4. Follow-up messages appear optimistically.
 5. Assistant text streams without replacing older messages.
@@ -876,7 +878,8 @@ When making changes to the chat flow, verify:
     `pnpm dev` on 127.0.0.1 unless `PLAYWRIGHT_BASE_URL` points at a deployed
     URL; for a protected Vercel preview also set
     `VERCEL_AUTOMATION_BYPASS_SECRET`. CI runs it against the preview of
-    same-repo PRs that touch the chat app, `packages/ui` or workspace files
+    same-repo PRs that touch the chat app, `packages/ui`, workspace files or the
+    workflow
     (`.github/workflows/chat-tests.yml`).
 
 ## Mental Model

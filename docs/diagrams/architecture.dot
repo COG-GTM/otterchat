@@ -11,7 +11,7 @@ digraph otterchat {
 
   subgraph cluster_chat {
     label="apps/chat (otterchat) · Next.js 16 + eve · Vercel Root Directory"; style="rounded,filled"; fillcolor="#ebf8ff"; color="#3182ce"; fontsize=17;
-    proxy      [label="proxy.ts\nGET/HEAD + server actions pass\nother POST → 303, else 405"];
+    proxy      [label="proxy.ts\nGET/HEAD + Next-Action pass\nother POST → 303, else 405"];
     chat_ui    [label="Chat shell + pages (PPR)\napp/(chat), app/_components"];
     chat_act   [label="Server actions + API\napp/actions, app/api/*"];
     eve_routes [label="/eve/v1/* routes\nwithEve(next.config)"];

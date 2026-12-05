@@ -23,8 +23,8 @@ The diagram source is [`diagrams/architecture.dot`](diagrams/architecture.dot)
 | `packages/ui` | `@otterchat/ui` | Shared design tokens (`theme.css`) and shadcn primitives used by `apps/chat` and `apps/vote`. |
 | `otterimage/` | Python (GPU sandbox + Modal) | FLUX.2-dev LoRA training (SFT and DPO) and the Modal inference endpoint `apps/vote` calls. |
 | `outposts/` | Python on Modal | Devin Outposts golden-demo worker image and its display wrapper. |
-| `src/otterchat/`, `pyproject.toml`, `uv.lock` | Python (uv) | Python project root for the Modal code. `src/otterchat` is only a placeholder `main()`. |
-| `.github/workflows/chat-tests.yml` | GitHub Actions | Only on PRs and `main` pushes that touch `apps/chat/**`, `packages/ui/**`, the root `package.json`, the lockfile or the workspace file: runs the chat unit tests, and on same-repo PRs waits for the PR's Vercel preview and runs the Playwright accessibility tests against it. |
+| `src/otterchat/`, `pyproject.toml`, `uv.lock` | Python (uv) | Python project root for the Modal code. `src/otterchat` is only a placeholder `main()`. The trainers' own dependencies (e.g. PyYAML) are in `otterimage/requirements.txt`, which the Outposts GPU image installs; the root project does not include them. |
+| `.github/workflows/chat-tests.yml` | GitHub Actions | On PRs and `main` pushes that touch `apps/chat/**`, `packages/ui/**`, the root `package.json`, the lockfile, the workspace file or the workflow itself (or by manual dispatch, unit tests only): runs the chat unit tests, and on such same-repo PRs waits for the PR's Vercel preview and runs the Playwright accessibility tests against it. |
 | `.agents/skills/` | Agent skills | Coding-agent skills for working on the repo (Neon, Vercel deploy, Flags SDK, chat best practices, new-feature requirements). Not loaded by the eve runtime; the chat agent's own skills are in `apps/chat/agent/skills/`. |
 | `.github/workflows/deploy-modal.yml` | GitHub Actions | Runs `modal deploy outposts/modal_golden_demos.py` on pushes to `main` that touch `outposts/**`, `otterimage/requirements.txt`, the Python project files or the workflow. |
 
@@ -39,8 +39,8 @@ runtime at same-origin `/eve/v1/*`. The browser talks to eve with
 
 - **Request proxy**: `proxy.ts` (Next.js 16's replacement for middleware)
   guards the page routes (`/`, `/chat/*`, `/auth/*`, `/sentry-example-page`).
-  GET, HEAD and server-action POSTs (with a `Next-Action` header) pass through;
-  any other POST gets a 303 redirect to the same URL so it is retried as a GET
+  GET, HEAD and any request with a `Next-Action` header (server actions) pass
+  through; any other POST gets a 303 redirect to the same URL so it is retried as a GET
   instead of reaching the Partial Prerendering renderer, which fails to resume
   the prerendered shell on Vercel; other methods get 405.
 - **Agent**: `agent/agent.ts` picks the text model per message from the

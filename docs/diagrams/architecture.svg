@@ -33,23 +33,23 @@
 <!-- user -->
 <g id="node1" class="node">
 <title>user</title>
-<path fill="#fefcbf" stroke="#4a5568" d="M1762,-868.75C1762,-868.75 1570,-868.75 1570,-868.75 1564,-868.75 1558,-862.75 1558,-856.75 1558,-856.75 1558,-832.75 1558,-832.75 1558,-826.75 1564,-820.75 1570,-820.75 1570,-820.75 1762,-820.75 1762,-820.75 1768,-820.75 1774,-826.75 1774,-832.75 1774,-832.75 1774,-856.75 1774,-856.75 1774,-862.75 1768,-868.75 1762,-868.75"/>
-<text text-anchor="middle" x="1666" y="-849.95" font-family="DejaVu Sans" font-size="16.00">Browser / Capacitor</text>
-<text text-anchor="middle" x="1666" y="-831.95" font-family="DejaVu Sans" font-size="16.00">iOS + Android webview</text>
+<path fill="#fefcbf" stroke="#4a5568" d="M1757,-868.75C1757,-868.75 1565,-868.75 1565,-868.75 1559,-868.75 1553,-862.75 1553,-856.75 1553,-856.75 1553,-832.75 1553,-832.75 1553,-826.75 1559,-820.75 1565,-820.75 1565,-820.75 1757,-820.75 1757,-820.75 1763,-820.75 1769,-826.75 1769,-832.75 1769,-832.75 1769,-856.75 1769,-856.75 1769,-862.75 1763,-868.75 1757,-868.75"/>
+<text text-anchor="middle" x="1661" y="-849.95" font-family="DejaVu Sans" font-size="16.00">Browser / Capacitor</text>
+<text text-anchor="middle" x="1661" y="-831.95" font-family="DejaVu Sans" font-size="16.00">iOS + Android webview</text>
 </g>
 <!-- proxy -->
 <g id="node4" class="node">
 <title>proxy</title>
-<path fill="white" stroke="#4a5568" d="M2082.5,-736.75C2082.5,-736.75 1817.5,-736.75 1817.5,-736.75 1811.5,-736.75 1805.5,-730.75 1805.5,-724.75 1805.5,-724.75 1805.5,-682.75 1805.5,-682.75 1805.5,-676.75 1811.5,-670.75 1817.5,-670.75 1817.5,-670.75 2082.5,-670.75 2082.5,-670.75 2088.5,-670.75 2094.5,-676.75 2094.5,-682.75 2094.5,-682.75 2094.5,-724.75 2094.5,-724.75 2094.5,-730.75 2088.5,-736.75 2082.5,-736.75"/>
-<text text-anchor="middle" x="1950" y="-717.95" font-family="DejaVu Sans" font-size="16.00">proxy.ts</text>
-<text text-anchor="middle" x="1950" y="-699.95" font-family="DejaVu Sans" font-size="16.00">GET/HEAD + server actions pass</text>
-<text text-anchor="middle" x="1950" y="-681.95" font-family="DejaVu Sans" font-size="16.00">other POST → 303, else 405</text>
+<path fill="white" stroke="#4a5568" d="M2067,-736.75C2067,-736.75 1823,-736.75 1823,-736.75 1817,-736.75 1811,-730.75 1811,-724.75 1811,-724.75 1811,-682.75 1811,-682.75 1811,-676.75 1817,-670.75 1823,-670.75 1823,-670.75 2067,-670.75 2067,-670.75 2073,-670.75 2079,-676.75 2079,-682.75 2079,-682.75 2079,-724.75 2079,-724.75 2079,-730.75 2073,-736.75 2067,-736.75"/>
+<text text-anchor="middle" x="1945" y="-717.95" font-family="DejaVu Sans" font-size="16.00">proxy.ts</text>
+<text text-anchor="middle" x="1945" y="-699.95" font-family="DejaVu Sans" font-size="16.00">GET/HEAD + Next&#45;Action pass</text>
+<text text-anchor="middle" x="1945" y="-681.95" font-family="DejaVu Sans" font-size="16.00">other POST → 303, else 405</text>
 </g>
 <!-- user&#45;&gt;proxy -->
 <g id="edge1" class="edge">
 <title>user&#45;&gt;proxy</title>
-<path fill="none" stroke="#4a5568" d="M1713.22,-820.64C1757.41,-799.01 1824.14,-766.35 1875.51,-741.21"/>
-<polygon fill="#4a5568" stroke="#4a5568" points="1877.14,-744.3 1884.59,-736.77 1874.07,-738.02 1877.14,-744.3"/>
+<path fill="none" stroke="#4a5568" d="M1708.22,-820.64C1752.41,-799.01 1819.14,-766.35 1870.51,-741.21"/>
+<polygon fill="#4a5568" stroke="#4a5568" points="1872.14,-744.3 1879.59,-736.77 1869.07,-738.02 1872.14,-744.3"/>
 </g>
 <!-- tw_ui -->
 <g id="node11" class="node">
@@ -61,9 +61,9 @@
 <!-- user&#45;&gt;tw_ui -->
 <g id="edge18" class="edge">
 <title>user&#45;&gt;tw_ui</title>
-<path fill="none" stroke="#4a5568" stroke-dasharray="5,2" d="M1658.07,-820.64C1641.53,-772.45 1603.3,-661.05 1584.24,-605.49"/>
-<polygon fill="#4a5568" stroke="#4a5568" points="1587.47,-604.12 1580.91,-595.8 1580.84,-606.39 1587.47,-604.12"/>
-<text text-anchor="middle" x="1659" y="-700.35" font-family="DejaVu Sans" font-size="13.00">demo</text>
+<path fill="none" stroke="#4a5568" stroke-dasharray="5,2" d="M1653.5,-820.64C1637.85,-772.45 1601.67,-661.05 1583.63,-605.49"/>
+<polygon fill="#4a5568" stroke="#4a5568" points="1586.9,-604.23 1580.48,-595.8 1580.24,-606.39 1586.9,-604.23"/>
+<text text-anchor="middle" x="1655" y="-700.35" font-family="DejaVu Sans" font-size="13.00">demo</text>
 </g>
 <!-- voter -->
 <g id="node2" class="node">
@@ -115,8 +115,8 @@
 <!-- proxy&#45;&gt;chat_ui -->
 <g id="edge2" class="edge">
 <title>proxy&#45;&gt;chat_ui</title>
-<path fill="none" stroke="#4a5568" d="M1975.21,-670.62C1991.18,-650.26 2011.73,-624.07 2027.55,-603.91"/>
-<polygon fill="#4a5568" stroke="#4a5568" points="2030.38,-605.98 2033.8,-595.95 2024.87,-601.66 2030.38,-605.98"/>
+<path fill="none" stroke="#4a5568" d="M1971.45,-670.62C1988.2,-650.26 2009.76,-624.07 2026.35,-603.91"/>
+<polygon fill="#4a5568" stroke="#4a5568" points="2029.25,-605.89 2032.91,-595.95 2023.85,-601.45 2029.25,-605.89"/>
 </g>
 <!-- chat_act -->
 <g id="node6" class="node">
@@ -379,17 +379,17 @@
 <!-- ci -->
 <g id="node23" class="node">
 <title>ci</title>
-<path fill="#edf2f7" stroke="#4a5568" d="M2065.5,-877.75C2065.5,-877.75 1834.5,-877.75 1834.5,-877.75 1828.5,-877.75 1822.5,-871.75 1822.5,-865.75 1822.5,-865.75 1822.5,-823.75 1822.5,-823.75 1822.5,-817.75 1828.5,-811.75 1834.5,-811.75 1834.5,-811.75 2065.5,-811.75 2065.5,-811.75 2071.5,-811.75 2077.5,-817.75 2077.5,-823.75 2077.5,-823.75 2077.5,-865.75 2077.5,-865.75 2077.5,-871.75 2071.5,-877.75 2065.5,-877.75"/>
-<text text-anchor="middle" x="1950" y="-858.95" font-family="DejaVu Sans" font-size="16.00">GitHub Actions</text>
-<text text-anchor="middle" x="1950" y="-840.95" font-family="DejaVu Sans" font-size="16.00">chat&#45;tests.yml (unit + a11y)</text>
-<text text-anchor="middle" x="1950" y="-822.95" font-family="DejaVu Sans" font-size="16.00">deploy&#45;modal.yml</text>
+<path fill="#edf2f7" stroke="#4a5568" d="M2060.5,-877.75C2060.5,-877.75 1829.5,-877.75 1829.5,-877.75 1823.5,-877.75 1817.5,-871.75 1817.5,-865.75 1817.5,-865.75 1817.5,-823.75 1817.5,-823.75 1817.5,-817.75 1823.5,-811.75 1829.5,-811.75 1829.5,-811.75 2060.5,-811.75 2060.5,-811.75 2066.5,-811.75 2072.5,-817.75 2072.5,-823.75 2072.5,-823.75 2072.5,-865.75 2072.5,-865.75 2072.5,-871.75 2066.5,-877.75 2060.5,-877.75"/>
+<text text-anchor="middle" x="1945" y="-858.95" font-family="DejaVu Sans" font-size="16.00">GitHub Actions</text>
+<text text-anchor="middle" x="1945" y="-840.95" font-family="DejaVu Sans" font-size="16.00">chat&#45;tests.yml (unit + a11y)</text>
+<text text-anchor="middle" x="1945" y="-822.95" font-family="DejaVu Sans" font-size="16.00">deploy&#45;modal.yml</text>
 </g>
 <!-- ci&#45;&gt;proxy -->
 <g id="edge12" class="edge">
 <title>ci&#45;&gt;proxy</title>
-<path fill="none" stroke="#4a5568" stroke-dasharray="5,2" d="M1950,-811.51C1950,-792.3 1950,-767.7 1950,-746.95"/>
-<polygon fill="#4a5568" stroke="#4a5568" points="1953.5,-746.81 1950,-736.81 1946.5,-746.81 1953.5,-746.81"/>
-<text text-anchor="middle" x="2014.5" y="-783.35" font-family="DejaVu Sans" font-size="13.00">a11y vs PR preview</text>
+<path fill="none" stroke="#4a5568" stroke-dasharray="5,2" d="M1945,-811.51C1945,-792.3 1945,-767.7 1945,-746.95"/>
+<polygon fill="#4a5568" stroke="#4a5568" points="1948.5,-746.81 1945,-736.81 1941.5,-746.81 1948.5,-746.81"/>
+<text text-anchor="middle" x="2009.5" y="-783.35" font-family="DejaVu Sans" font-size="13.00">a11y vs PR preview</text>
 </g>
 </g>
 </svg>

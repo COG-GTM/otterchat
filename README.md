@@ -9,7 +9,8 @@ pnpm workspace monorepo for otterchat.
 | `ottervote` | `apps/vote` | Next.js 16 | Human-preference voting on otterimage pairs, with its own Neon database. Exports preferences for DPO training. |
 | `@otterchat/ui` | `packages/ui` | Tailwind tokens + shadcn | Shared `theme.css` design tokens and UI primitives used by `apps/chat` and `apps/vote`. |
 
-Python code shares one uv project at the root (`pyproject.toml`, `uv.lock`):
+Python code shares one uv project at the root (`pyproject.toml`, `uv.lock`); the
+training scripts' extra dependencies are in `otterimage/requirements.txt`:
 
 | Path | Description |
 | --- | --- |
@@ -35,7 +36,7 @@ pnpm install          # installs every workspace package
 
 pnpm dev              # chat app        → http://localhost:3000
 pnpm dev:twitter      # twitter prototype → http://localhost:5173
-pnpm --filter ottervote dev  # vote app → http://localhost:3100
+pnpm --filter ottervote dev  # vote app → http://localhost:3100 (needs DATABASE_URL + db setup, see apps/vote/README.md)
 
 pnpm build            # build the chat app (what Vercel runs)
 pnpm build:all        # build every package
@@ -69,8 +70,9 @@ root and forward to `apps/chat`.
 
 ## CI
 
-- `.github/workflows/chat-tests.yml`: chat unit tests, only on PRs and `main`
-  pushes that touch the chat app, `packages/ui` or workspace files; on such
+- `.github/workflows/chat-tests.yml`: chat unit tests on PRs and `main`
+  pushes that touch the chat app, `packages/ui`, workspace files or the workflow
+  (manual dispatch runs unit tests only); on such
   same-repo PRs it also runs the accessibility tests against the PR's Vercel preview (needs the
   `VERCEL_AUTOMATION_BYPASS_SECRET` repo secret).
 - `.github/workflows/deploy-modal.yml`: deploys `outposts/` to Modal on pushes
