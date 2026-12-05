@@ -11,10 +11,11 @@ digraph otterchat {
 
   subgraph cluster_chat {
     label="apps/chat (otterchat) · Next.js 16 + eve · Vercel Root Directory"; style="rounded,filled"; fillcolor="#ebf8ff"; color="#3182ce"; fontsize=17;
-    chat_ui    [label="Chat shell + pages\napp/(chat), app/_components"];
+    proxy      [label="proxy.ts\nGET/HEAD + server actions pass\nother POST → 303, else 405"];
+    chat_ui    [label="Chat shell + pages (PPR)\napp/(chat), app/_components"];
     chat_act   [label="Server actions + API\napp/actions, app/api/*"];
     eve_routes [label="/eve/v1/* routes\nwithEve(next.config)"];
-    agent      [label="eve agent\nagent/agent.ts, channels/eve.ts\ntools: get_weather, generate_image"];
+    agent      [label="eve agent\nagent/agent.ts, channels/eve.ts\ntools: get_weather, generate_image\ninstrumentation.ts (@sentry/node)"];
   }
 
   subgraph cluster_vote {
@@ -44,9 +45,11 @@ digraph otterchat {
   blob      [label="Vercel Blob\ngenerated images, pair images,\ninstance images, X refresh token", shape=cylinder, fillcolor="#e2e8f0"];
   gateway   [label="Vercel AI Gateway\ntext + image models"];
   saas      [label="LaunchDarkly · Sentry\nVercel Analytics / Toolbar"];
+  ci        [label="GitHub Actions\nchat-tests.yml (unit + a11y)\ndeploy-modal.yml", fillcolor="#edf2f7"];
   devin     [label="Devin automation\n(Twitter Monitor webhook)", fillcolor="#fed7d7"];
 
-  user -> chat_ui;
+  user -> proxy;
+  proxy -> chat_ui;
   chat_ui -> chat_act [label="persist events"];
   chat_ui -> eve_routes [label="send + stream"];
   eve_routes -> agent;
@@ -55,6 +58,8 @@ digraph otterchat {
   chat_act -> neon_chat;
   chat_ui -> saas [style=dashed];
   chat_act -> saas [style=dashed, label="flags"];
+  agent -> saas [style=dashed, label="errors"];
+  ci -> proxy [style=dashed, label="a11y vs PR preview"];
 
   voter -> vote_ui;
   vote_ui -> vote_api;

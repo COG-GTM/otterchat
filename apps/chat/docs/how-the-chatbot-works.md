@@ -26,6 +26,9 @@ Important files:
 | `agent/agent.ts` | Defines the eve agent; picks the text model per message from the `otterchatTextModel` auth attribute. |
 | `agent/tools/` | `get_weather` and `generate_image` tools. |
 | `agent/channels/eve.ts` | Configures the eve web channel, auth adapters, model headers, and the upload policy. |
+| `agent/instrumentation.ts` | Starts `@sentry/node` in the eve agent runtime so tool errors reach Sentry. |
+| `agent/skills/plan_a_trip.md` | The agent's trip-planning skill. |
+| `proxy.ts` | Lets only GET, HEAD and server-action POSTs reach page routes; redirects other POSTs with 303 and rejects other methods with 405. |
 | `next.config.ts` | Wraps the app with `withEve(nextConfig)`, which mounts the `/eve/v1/*` routes. |
 | `app/(chat)/layout.tsx` | Renders the static chat shell immediately, then streams viewer/setup/sidebar data through Suspense. |
 | `app/(chat)/page.tsx` | Root chat screen. Creates a new chat row and navigates into `/chat/[id]`. |
@@ -53,6 +56,7 @@ Important files:
 | `lib/generated-images.ts` | Stores generated images in Vercel Blob, or as data URLs in local development. |
 | `lib/launchdarkly-flag.ts`, `lib/flags.ts` | Vercel Flags SDK + LaunchDarkly adapter; `lib/flags.ts` holds flag declarations. |
 | `instrumentation.ts`, `instrumentation-client.ts`, `sentry.*.config.ts` | Sentry setup for server, edge, and browser. |
+| `e2e/`, `playwright.config.ts` | Playwright + axe accessibility tests (`pnpm test:a11y`). |
 
 ## Runtime Model
 
@@ -91,6 +95,18 @@ Do not treat those indices as interchangeable.
 The app uses Next.js App Router with Cache Components enabled. The chat shell is
 designed to render immediately, while dynamic data streams in behind hidden
 Suspense boundaries.
+
+### Page Route Requests
+
+Page routes are partially prerendered, and only GET, HEAD and server-action
+POSTs (sent with a `Next-Action` header) should reach them. `proxy.ts` matches
+`/`, `/index`, `/chat/*`, `/auth/*` and `/sentry-example-page`: any other POST
+(scanners, no-JS form posts) is answered with a 303 redirect to the same URL, so
+the browser retries it as a GET and 307 redirects that keep the POST (for
+example to `/auth/error`) still render. Without this, such a POST reaches the
+renderer as a form action and on Vercel fails to resume the prerendered shell
+("Couldn't find all resumable slots by key/index"). Other methods get 405 with
+`Allow: GET, HEAD, POST`. Keep new page routes in the proxy matcher.
 
 ### Shell First
 
@@ -680,6 +696,12 @@ Sentry reports from the browser, server, and edge runtimes. It is on in Vercel
 (`lib/sentry-enabled.ts`). The DSN comes from `NEXT_PUBLIC_SENTRY_DSN`, a Vercel
 environment variable rather than a value in the repo.
 
+The eve agent runtime is a separate process from Next.js, so
+`agent/instrumentation.ts` initializes `@sentry/node` there with the same rule
+(`SENTRY_ENABLED` / `VERCEL_ENV`) and DSN. Tools report their own errors with
+`Sentry.captureException` and `Sentry.flush` before rethrowing, as
+`get_weather` does.
+
 ## Message Limits
 
 The app does not rate limit requests. The only send-side limit is message
@@ -846,7 +868,12 @@ When making changes to the chat flow, verify:
 9. Pending authorization disables only the affected session.
 10. Connect and Skip both leave the conversation in a usable state.
 11. Setup blockers show tooltips or actionable auth/setup pages.
-12. `pnpm typecheck` and `pnpm build` pass.
+12. `pnpm typecheck`, `pnpm test` and `pnpm build` pass.
+13. `pnpm test:a11y` reports no new accessibility failures. It starts
+    `pnpm dev` on 127.0.0.1 unless `PLAYWRIGHT_BASE_URL` points at a deployed
+    URL; for a protected Vercel preview also set
+    `VERCEL_AUTOMATION_BYPASS_SECRET`. CI runs it against each same-repo PR's
+    preview (`.github/workflows/chat-tests.yml`).
 
 ## Mental Model
 

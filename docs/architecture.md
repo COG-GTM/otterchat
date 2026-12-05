@@ -24,6 +24,8 @@ The diagram source is [`diagrams/architecture.dot`](diagrams/architecture.dot)
 | `otterimage/` | Python (GPU sandbox + Modal) | FLUX.2-dev LoRA training (SFT and DPO) and the Modal inference endpoint `apps/vote` calls. |
 | `outposts/` | Python on Modal | Devin Outposts golden-demo worker image and its display wrapper. |
 | `src/otterchat/`, `pyproject.toml`, `uv.lock` | Python (uv) | Python project root for the Modal code. `src/otterchat` is only a placeholder `main()`. |
+| `.github/workflows/chat-tests.yml` | GitHub Actions | On PRs and `main` pushes that touch `apps/chat/**`, `packages/ui/**`, the root `package.json`, the lockfile or the workspace file: runs the chat unit tests, and on same-repo PRs waits for the PR's Vercel preview and runs the Playwright accessibility tests against it. |
+| `.agents/skills/` | Agent skills | Coding-agent skills for working on the repo (Neon, Vercel deploy, Flags SDK, chat best practices, new-feature requirements). Not loaded by the eve runtime; the chat agent's own skills are in `apps/chat/agent/skills/`. |
 | `.github/workflows/deploy-modal.yml` | GitHub Actions | Runs `modal deploy outposts/modal_golden_demos.py` on pushes to `main` that touch `outposts/**`, `otterimage/requirements.txt`, the Python project files or the workflow. |
 
 Node packages share one pnpm workspace and lockfile (`pnpm-workspace.yaml`
@@ -35,9 +37,18 @@ A Next.js 16 app wrapped with `withEve(nextConfig)`, which mounts the eve
 runtime at same-origin `/eve/v1/*`. The browser talks to eve with
 `useEveAgent()` and persists the event stream through server actions.
 
+- **Request proxy**: `proxy.ts` (Next.js 16's replacement for middleware)
+  guards the page routes (`/`, `/chat/*`, `/auth/*`, `/sentry-example-page`).
+  GET, HEAD and server-action POSTs (with a `Next-Action` header) pass through;
+  any other POST gets a 303 redirect to the same URL so it is retried as a GET
+  instead of reaching the Partial Prerendering renderer, which fails to resume
+  the prerendered shell on Vercel; other methods get 405.
 - **Agent**: `agent/agent.ts` picks the text model per message from the
   `otterchatTextModel` auth attribute; tools are `get_weather` and
-  `generate_image` (`agent/tools/`).
+  `generate_image` (`agent/tools/`), and the agent skill is
+  `agent/skills/plan_a_trip.md`. `agent/instrumentation.ts` starts
+  `@sentry/node` inside the eve agent runtime with the same on/off rule as the
+  Next.js Sentry setup, so tool errors (e.g. `get_weather`) are reported.
 - **Channel**: `agent/channels/eve.ts` accepts Neon Auth users, anonymous
   first-chat visitors (`eve_anon_session` cookie), Vercel OIDC and the local
   development identity. It copies the `x-otterchat-text-model` and
@@ -57,6 +68,14 @@ runtime at same-origin `/eve/v1/*`. The browser talks to eve with
   Sentry. Sentry is on in Vercel `production` and `preview`, or anywhere
   `SENTRY_ENABLED` / `NEXT_PUBLIC_SENTRY_ENABLED` is `1` or `true`; the DSN
   comes from `NEXT_PUBLIC_SENTRY_DSN`.
+- **Tests**: `pnpm --filter otterchat test` runs the unit tests.
+  `pnpm --filter otterchat test:a11y` runs Playwright + axe accessibility
+  checks in `e2e/` (WCAG 2.1 A/AA, serious and critical only, color contrast
+  excluded, plus composer accessible names). Locally Playwright starts
+  `pnpm dev` on 127.0.0.1; with `PLAYWRIGHT_BASE_URL` it targets a deployed URL
+  instead, and with `VERCEL_AUTOMATION_BYPASS_SECRET` set it trades the secret
+  for a Vercel bypass cookie (https `*.cognitiongtm.app` / `*.vercel.app` only)
+  so protected previews load.
 - **Mobile**: Capacitor wraps the deployed site (`CAP_SERVER_URL`, default `http://localhost:3000`) in
   iOS and Android shells.
 
@@ -113,5 +132,7 @@ display for computer-use. GitHub Actions deploys it (see the layout table).
 ## Commands
 
 Run from the root with Node 24+ and pnpm 10: `pnpm install`, `pnpm build:all`,
-`pnpm typecheck`, `pnpm lint`, and `pnpm --filter otterchat test`. See the
+`pnpm typecheck`, `pnpm lint`, `pnpm --filter otterchat test` and
+`pnpm --filter otterchat test:a11y` (needs a Playwright browser:
+`pnpm --filter otterchat exec playwright install chromium`). See the
 [root README](../README.md) for the full list.

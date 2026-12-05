@@ -42,6 +42,7 @@ pnpm build:all        # build every package
 pnpm typecheck        # typecheck every package
 pnpm lint             # lint every package
 pnpm --filter otterchat test  # chat unit tests
+pnpm --filter otterchat test:a11y  # chat accessibility tests (Playwright)
 ```
 
 Anything specific to one app can be run through a filter, or from inside its
@@ -64,6 +65,15 @@ root and forward to `apps/chat`.
   `apps/chat` (it links the Vercel project to that directory).
 - Twitter prototype: [`apps/twitter/README.md`](apps/twitter/README.md).
 - Vote app: [`apps/vote/README.md`](apps/vote/README.md).
+
+## CI
+
+- `.github/workflows/chat-tests.yml`: chat unit tests on PRs and `main` pushes
+  that touch the chat app, `packages/ui` or workspace files; on same-repo PRs it
+  also runs the accessibility tests against the PR's Vercel preview (needs the
+  `VERCEL_AUTOMATION_BYPASS_SECRET` repo secret).
+- `.github/workflows/deploy-modal.yml`: deploys `outposts/` to Modal on pushes
+  to `main`.
 
 ## Deployment
 
