@@ -68,8 +68,9 @@ runtime at same-origin `/eve/v1/*`. The browser talks to eve with
 - **Flags and telemetry**: Vercel Flags SDK with the LaunchDarkly adapter
   (`lib/launchdarkly-flag.ts`, declarations in `lib/flags.ts`, which is empty
   on `main`; discovery at `/.well-known/vercel/flags`), Vercel Analytics and Toolbar, and
-  Sentry. Sentry is on in Vercel `production` and `preview`, or anywhere
-  `SENTRY_ENABLED` / `NEXT_PUBLIC_SENTRY_ENABLED` is `1` or `true`; the DSN
+  Sentry. Sentry is on in Vercel `production` and `preview`; elsewhere
+  `NEXT_PUBLIC_SENTRY_ENABLED` turns on browser reporting and `SENTRY_ENABLED`
+  turns on server, edge and eve agent reporting (`1` or `true`); the DSN
   comes from `NEXT_PUBLIC_SENTRY_DSN`.
 - **Tests**: `pnpm --filter otterchat test` runs the unit tests.
   `pnpm --filter otterchat test:a11y` runs Playwright + axe accessibility
@@ -95,7 +96,7 @@ Vercel Functions under `api/`:
 | `GET /api/relay` | Answers X's CRC challenge with `X_CONSUMER_SECRET`. |
 | `POST /api/relay` | Verifies `x-twitter-webhooks-signature-oauth2` with `X_OAUTH2_CLIENT_SECRET` when both are present, otherwise `x-twitter-webhooks-signature` with `X_CONSUMER_SECRET` (401 on mismatch), accepts Account Activity or X Activity API post events, and forwards each delivery. |
 | `GET /api/x/connect` | Starts X OAuth 2.0 PKCE for the monitored account. |
-| `GET /api/x/callback` | Checks the account, stores the refresh token in private Vercel Blob when X returns one, and creates the `post.create` and `post.reply.create` subscriptions. It can return 200 with `refresh_token_stored: false`, so check that field rather than subscription success. |
+| `GET /api/x/callback` | Checks the account, stores the refresh token in private Vercel Blob when X returns one, and creates the `post.create` and `post.reply.create` subscriptions. It returns 502 if a subscription fails and can return 200 with `refresh_token_stored: false`, so setup succeeded only when the response is 200 with `refresh_token_stored: true`. |
 
 Every forward goes through `api/_devin.ts`, which posts
 `{ source, post, feedback[] }` to `OTTERCHAT_TWITTER_WEBHOOK_URL` with the
@@ -122,7 +123,8 @@ and post-trains on those preferences:
    picked per request, as two seeds of the same prompt (pairs never compare the
    two models), uploads them to
    Vercel Blob and stores them as `vote_pair` rows. Batch jobs instead run
-   `pnpm --filter ottervote pairs:generate`, which renders pairs itself and posts
+   `pnpm --filter ottervote pairs:generate`, which renders pairs itself (uploading
+   them with its own `BLOB_READ_WRITE_TOKEN`) and posts
    the finished image URLs to `POST /api/pairs` (behind `INGEST_TOKEN`); that
    route only ingests pairs and never renders. A `proxy.ts` cookie
    (`otter_voter`) identifies voters; `vote` rows record each choice.
@@ -146,5 +148,6 @@ display for computer-use. GitHub Actions deploys it (see the layout table).
 Run from the root with Node 24+ and pnpm 10: `pnpm install`, `pnpm build:all`,
 `pnpm typecheck`, `pnpm lint`, `pnpm --filter otterchat test` and
 `pnpm --filter otterchat test:a11y` (needs a Playwright browser:
-`pnpm --filter otterchat exec playwright install chromium`). See the
+`pnpm --filter otterchat exec playwright install --with-deps chromium`, which
+also installs the Linux system libraries as CI does). See the
 [root README](../README.md) for the full list.

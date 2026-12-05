@@ -5,7 +5,7 @@ pnpm workspace monorepo for otterchat.
 | Package | Path | Stack | Description |
 | --- | --- | --- | --- |
 | `otterchat` | `apps/chat` | Next.js 16 + [eve](https://eve.dev), Capacitor iOS/Android | The chat app. This is what deploys to Vercel. |
-| `otterchat-twitter` | `apps/twitter` | React 19 + Vite, Vercel Functions | X (Twitter) post-detail prototype for the otterchat account, plus the X relay and OAuth connect functions that forward posts to the Devin automation webhook. |
+| `otterchat-twitter` | `apps/twitter` | React 19 + Vite, Vercel Functions | X (Twitter) post-detail prototype for the otterchat account, plus Vercel Functions: OAuth connect sets up the X webhook subscriptions, and the X relay forwards the posts X delivers to the Devin automation webhook. |
 | `ottervote` | `apps/vote` | Next.js 16 | Human-preference voting on otterimage pairs, with its own Neon database. Exports preferences for DPO training. |
 | `@otterchat/ui` | `packages/ui` | Tailwind tokens + shadcn | Shared `theme.css` design tokens and UI primitives used by `apps/chat` and `apps/vote`. |
 
@@ -43,7 +43,7 @@ pnpm build:all        # build every package
 pnpm typecheck        # typecheck every package
 pnpm lint             # lint every package
 pnpm --filter otterchat test  # chat unit tests
-pnpm --filter otterchat exec playwright install chromium  # once, for test:a11y
+pnpm --filter otterchat exec playwright install --with-deps chromium  # once, for test:a11y (--with-deps adds Linux libs)
 pnpm --filter otterchat test:a11y  # chat accessibility tests (one demo test fails on purpose)
 ```
 

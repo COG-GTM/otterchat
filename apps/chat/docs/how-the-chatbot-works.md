@@ -876,7 +876,8 @@ When making changes to the chat flow, verify:
 11. Setup blockers show tooltips or actionable auth/setup pages.
 12. `pnpm typecheck`, `pnpm test` and `pnpm build` pass.
 13. `pnpm test:a11y` reports no new accessibility failures (install the browser
-    once with `pnpm exec playwright install chromium`; the "document declares
+    once with `pnpm exec playwright install --with-deps chromium`, which also
+    installs Linux system libraries; the "document declares
     its language" test expects `lang="fr"` and fails on purpose). It starts
     `pnpm dev` on 127.0.0.1 unless `PLAYWRIGHT_BASE_URL` points at a deployed
     URL; for a protected Vercel preview also set

@@ -68,6 +68,7 @@ digraph otterchat {
   pairgen   [label="pairs:generate\n(batch script)", fillcolor="#edf2f7"];
   pairgen -> serve [style=dashed, label="render"];
   pairgen -> vote_api [style=dashed, label="POST /api/pairs"];
+  pairgen -> blob [style=dashed, label="pair images\n(own Blob token)"];
   vote_api -> blob [label="pair images"];
 
   user -> tw_ui [style=dashed, label="demo"];
