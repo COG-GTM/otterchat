@@ -23,8 +23,12 @@ Important files:
 
 | File | Purpose |
 | --- | --- |
-| `agent/agent.ts` | Defines the eve agent and model. |
-| `agent/channels/eve.ts` | Configures the eve web channel and auth adapters. |
+| `agent/agent.ts` | Defines the eve agent; picks the text model per message from the `otterchatTextModel` auth attribute. |
+| `agent/tools/` | `get_weather` and `generate_image` tools. |
+| `agent/channels/eve.ts` | Configures the eve web channel, auth adapters, model headers, and the upload policy. |
+| `agent/instrumentation.ts` | Starts `@sentry/node` in the eve agent runtime so tool errors reach Sentry. |
+| `agent/skills/plan_a_trip.md` | The agent's trip-planning skill. |
+| `proxy.ts` | Lets only GET, HEAD and `Next-Action` (server action) requests reach page routes; redirects other POSTs with 303 and rejects other methods with 405. |
 | `next.config.ts` | Wraps the app with `withEve(nextConfig)`, which mounts the `/eve/v1/*` routes. |
 | `app/(chat)/layout.tsx` | Renders the static chat shell immediately, then streams viewer/setup/sidebar data through Suspense. |
 | `app/(chat)/page.tsx` | Root chat screen. Creates a new chat row and navigates into `/chat/[id]`. |
@@ -44,7 +48,15 @@ Important files:
 | `lib/db/queries.ts` | Chat list, chat load, event save, snapshot save, and delete queries. |
 | `lib/setup.ts` | Selects local development or production mode and validates readiness. |
 | `lib/auth.ts` | Neon Auth (managed Better Auth) server instance. |
-| `lib/eve-auth.ts` | Converts Neon Auth sessions into eve channel principals. |
+| `lib/eve-auth.ts` | Converts Neon Auth sessions and anonymous session cookies into eve channel principals. |
+| `app/actions/anon.ts` | Starts the anonymous first chat and claims it after sign-in. |
+| `lib/models.ts` | Text and image model lists, request headers, and auth attribute names. |
+| `lib/chat/use-model-selection.ts` | Keeps the picked text and image models in localStorage. |
+| `lib/chat/attachments.ts` | Turns composer attachments into eve file parts. |
+| `lib/generated-images.ts` | Stores generated images in Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, otherwise returns data URLs (in production too). |
+| `lib/launchdarkly-flag.ts`, `lib/flags.ts` | Vercel Flags SDK + LaunchDarkly adapter; `lib/flags.ts` holds flag declarations. |
+| `instrumentation.ts`, `instrumentation-client.ts`, `sentry.*.config.ts` | Sentry setup for server, edge, and browser. |
+| `e2e/`, `playwright.config.ts` | Playwright + axe accessibility tests (`pnpm test:a11y`). |
 
 ## Runtime Model
 
@@ -83,6 +95,18 @@ Do not treat those indices as interchangeable.
 The app uses Next.js App Router with Cache Components enabled. The chat shell is
 designed to render immediately, while dynamic data streams in behind hidden
 Suspense boundaries.
+
+### Page Route Requests
+
+Page routes are partially prerendered, and only GET, HEAD and server actions
+(any request with a `Next-Action` header) should reach them. `proxy.ts` matches
+`/`, `/index`, `/chat/*`, `/auth/*` and `/sentry-example-page`: any other POST
+(scanners, no-JS form posts) is answered with a 303 redirect to the same URL, so
+the browser retries it as a GET and 307 redirects that keep the POST (for
+example to `/auth/error`) still render. Without this, such a POST reaches the
+renderer as a form action and on Vercel fails to resume the prerendered shell
+("Couldn't find all resumable slots by key/index"). Other methods get 405 with
+`Allow: GET, HEAD, POST`. Keep new page routes in the proxy matcher.
 
 ### Shell First
 
@@ -206,7 +230,9 @@ When the user submits the first message:
 
 1. The input is trimmed.
 2. If setup is incomplete, an error toast explains what is missing.
-3. If the user is not signed in, `requestSignIn(message)` opens the auth modal
+3. If the user is not signed in and can still use the anonymous first chat (see
+   Anonymous First Chat), the page starts an anonymous session and navigates to
+   a provisional chat. Otherwise `requestSignIn(message)` opens the auth modal
    and saves the draft in `sessionStorage`.
 4. If the user is signed in, `createChatAction({ pendingUserMessage: message })`
    creates a chat row.
@@ -238,12 +264,18 @@ The `AgentChatController` is provided by `AgentChatSession`:
 ```ts
 type AgentChatController = {
   reset: () => void;
-  sendMessage: (text: string, draftHandlers: DraftHandlers) => Promise<void>;
+  sendMessage: (
+    text: string,
+    draftHandlers: DraftHandlers,
+    options?: SendMessageOptions, // { attachments, imageModelId, textModelId }
+  ) => Promise<void>;
   stop: () => void;
 };
 ```
 
-The session composer calls `controller.sendMessage(text, handlers)`.
+The session composer calls `controller.sendMessage(text, handlers, { attachments,
+imageModelId, textModelId })`; without the options no files are sent and the
+default models are used.
 
 If the route loaded a `pendingUserMessage`, `SessionChatPage` auto-consumes it
 once:
@@ -581,14 +613,30 @@ Production mode uses:
 }
 ```
 
-`agent/channels/eve.ts` allows:
+`agent/channels/eve.ts` allows, in order:
 
 - `neonAuthEveAuth`
+- `anonymousEveAuth`
 - `vercelOidc()`
 - `localDev()`
 
-That lets the same channel work locally, in authenticated browser sessions, and
-with Vercel OIDC contexts.
+That lets the same channel work locally, in authenticated browser sessions, for
+an anonymous first chat, and with Vercel OIDC contexts.
+
+### Anonymous First Chat
+
+In production mode a signed-out visitor gets one free chat. `startAnonymousChatAction`
+(`app/actions/anon.ts`) sets the `eve_anon_session` cookie (30 days) and the client
+remembers the chat id in localStorage (`lib/chat/anon-client.ts`); `anonymousEveAuth`
+turns that cookie into an eve principal. The visitor can keep sending follow-ups
+in that chat while the cookie is valid (after it expires the saved chat id still
+blocks new chats until they sign in), but once it exists the home composer is disabled with "You've used
+your free session. Sign in to start a new one."
+After sign-in, `claimAnonChatAction` moves the chat to the user and clears the
+cookie. It rejects chats with more than 2,000 stream events; `agent-chat-shell.tsx`
+catches that error without showing it and keeps the local copy (it retries on a
+later load). A local anonymous chat with no saved eve session is deleted instead
+of imported.
 
 ## Setup Readiness
 
@@ -628,10 +676,53 @@ The UI uses setup status in three places:
 
 Disabled composers should always provide a reason through tooltip text.
 
+## Models, Images, And Attachments
+
+The composer's model picker (`lib/chat/use-model-selection.ts`) keeps the chosen
+text and image model ids in localStorage. `agent-chat.tsx` sends them on every
+message as the `x-otterchat-text-model` and `x-otterchat-image-model` headers,
+and the channel's `onMessage` stores the resolved ids as the `otterchatTextModel`
+and `otterchatImageModel` auth attributes. Unknown ids fall back to the first
+entry in `TEXT_MODELS` / `IMAGE_MODELS` (`lib/models.ts`). All models go through
+Vercel AI Gateway.
+
+The `generate_image` tool uses the image-model attribute. Output is uploaded to
+Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set and returned as a data URL
+otherwise. `lib/otterimage.ts` can call the otterimage Modal endpoint
+(`Modal-Key` / `Modal-Secret`), but no tool uses it on `main`; see
+[the architecture doc](../../../docs/architecture.md#appsvote-and-otterimage)
+for how otterimage is trained and served.
+
+Attachments are sent as eve file parts (`lib/chat/attachments.ts`). The channel
+upload policy accepts PNG, JPEG, WebP, GIF, and PDF up to 8 MB, and the composer
+accepts at most four files per message.
+
+## Feature Flags And Error Reporting
+
+Flags use the Vercel Flags SDK with the LaunchDarkly adapter
+(`LAUNCHDARKLY_SDK_KEY` for evaluation, with the deployment targeted through a
+context built from `VERCEL_ENV`; `LAUNCHDARKLY_PROJECT_KEY` and
+`LAUNCHDARKLY_ENVIRONMENT` only build the Toolbar's dashboard link)
+and are discoverable by the Vercel Toolbar through `/.well-known/vercel/flags`
+(`FLAGS_SECRET`). Declare flags in `lib/flags.ts`.
+
+Sentry reports from the browser, server, and edge runtimes. It is on in Vercel
+`production` and `preview` (the browser reads `NEXT_PUBLIC_VERCEL_ENV`, the
+server `VERCEL_ENV`), and elsewhere only when `NEXT_PUBLIC_SENTRY_ENABLED`
+(browser) or `SENTRY_ENABLED` (server, edge and eve agent) is `1` or `true`
+(`lib/sentry-enabled.ts`). The DSN comes from `NEXT_PUBLIC_SENTRY_DSN`, a Vercel
+environment variable rather than a value in the repo.
+
+The eve agent runtime is a separate process from Next.js, so
+`agent/instrumentation.ts` initializes `@sentry/node` there with the same rule
+(`SENTRY_ENABLED` / `VERCEL_ENV`) and DSN. `get_weather` reports its errors with
+`Sentry.captureException` and `Sentry.flush` before rethrowing; `generate_image`
+does not capture its own errors yet.
+
 ## Message Limits
 
-The app does not rate limit requests. The only send-side limit is message
-length (8,000 characters), enforced in the composer and again in server actions
+The app does not rate limit requests. The send-side limits are four attachments
+per message (composer only) and message length (8,000 characters), enforced in the composer and again in server actions
 before creating chats or saving pending messages.
 
 ## Message Rendering
@@ -784,7 +875,9 @@ the other channel's message and session semantics.
 When making changes to the chat flow, verify:
 
 1. Root page renders without layout shift.
-2. Unauthenticated users can type, then are prompted to sign in.
+2. Signed-out users in production can start one anonymous chat without signing
+   in; after that the home composer and the sidebar's New session button are
+   disabled, with a tooltip explaining the limit.
 3. First message creates a chat and appears immediately after navigation.
 4. Follow-up messages appear optimistically.
 5. Assistant text streams without replacing older messages.
@@ -794,7 +887,17 @@ When making changes to the chat flow, verify:
 9. Pending authorization disables only the affected session.
 10. Connect and Skip both leave the conversation in a usable state.
 11. Setup blockers show tooltips or actionable auth/setup pages.
-12. `pnpm typecheck` and `pnpm build` pass.
+12. `pnpm typecheck`, `pnpm test` and `pnpm build` pass.
+13. `pnpm test:a11y` reports no new accessibility failures (install the browser
+    once with `pnpm exec playwright install --with-deps chromium`, which also
+    installs Linux system libraries; the "document declares
+    its language" test expects `lang="fr"` and fails on purpose). It starts
+    `pnpm dev` on 127.0.0.1 unless `PLAYWRIGHT_BASE_URL` points at a deployed
+    URL; for a protected Vercel preview also set
+    `VERCEL_AUTOMATION_BYPASS_SECRET`. CI runs it against the preview of
+    same-repo PRs that touch the chat app, `packages/ui`, workspace files or the
+    workflow
+    (`.github/workflows/chat-tests.yml`).
 
 ## Mental Model
 
