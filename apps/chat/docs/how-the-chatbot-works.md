@@ -620,8 +620,9 @@ an anonymous first chat, and with Vercel OIDC contexts.
 In production mode a signed-out visitor gets one free chat. `startAnonymousChatAction`
 (`app/actions/anon.ts`) sets the `eve_anon_session` cookie (30 days) and the client
 remembers the chat id in localStorage (`lib/chat/anon-client.ts`); `anonymousEveAuth`
-turns that cookie into an eve principal. Once that chat exists the composer is
-disabled with "You've used your free session. Sign in to start a new one."
+turns that cookie into an eve principal. The visitor can keep sending follow-ups
+in that chat, but once it exists the home composer is disabled with "You've used
+your free session. Sign in to start a new one."
 After sign-in, `claimAnonChatAction` moves the chat to the user and clears the
 cookie.
 
@@ -698,9 +699,9 @@ environment variable rather than a value in the repo.
 
 The eve agent runtime is a separate process from Next.js, so
 `agent/instrumentation.ts` initializes `@sentry/node` there with the same rule
-(`SENTRY_ENABLED` / `VERCEL_ENV`) and DSN. Tools report their own errors with
-`Sentry.captureException` and `Sentry.flush` before rethrowing, as
-`get_weather` does.
+(`SENTRY_ENABLED` / `VERCEL_ENV`) and DSN. `get_weather` reports its errors with
+`Sentry.captureException` and `Sentry.flush` before rethrowing; `generate_image`
+does not capture its own errors yet.
 
 ## Message Limits
 
@@ -869,11 +870,14 @@ When making changes to the chat flow, verify:
 10. Connect and Skip both leave the conversation in a usable state.
 11. Setup blockers show tooltips or actionable auth/setup pages.
 12. `pnpm typecheck`, `pnpm test` and `pnpm build` pass.
-13. `pnpm test:a11y` reports no new accessibility failures. It starts
+13. `pnpm test:a11y` reports no new accessibility failures (install the browser
+    once with `pnpm exec playwright install chromium`; the "document declares
+    its language" test expects `lang="fr"` and fails on purpose). It starts
     `pnpm dev` on 127.0.0.1 unless `PLAYWRIGHT_BASE_URL` points at a deployed
     URL; for a protected Vercel preview also set
-    `VERCEL_AUTOMATION_BYPASS_SECRET`. CI runs it against each same-repo PR's
-    preview (`.github/workflows/chat-tests.yml`).
+    `VERCEL_AUTOMATION_BYPASS_SECRET`. CI runs it against the preview of
+    same-repo PRs that touch the chat app, `packages/ui` or workspace files
+    (`.github/workflows/chat-tests.yml`).
 
 ## Mental Model
 

@@ -14,7 +14,7 @@ Python code shares one uv project at the root (`pyproject.toml`, `uv.lock`):
 | Path | Description |
 | --- | --- |
 | `otterimage/` | FLUX.2-dev LoRA training (`train_flux2_lora.py`, `train_flux2_dpo.py`) and the Modal inference endpoint (`serve_flux2_lora.py`) that `apps/vote` calls. |
-| `outposts/` | Devin Outposts golden-demo worker on Modal, deployed by `.github/workflows/deploy-modal.yml` on pushes to `main`. |
+| `outposts/` | Devin Outposts golden-demo worker on Modal, deployed by `.github/workflows/deploy-modal.yml` on `main` pushes that touch it or the Python project files. |
 
 ## Architecture
 
@@ -42,7 +42,8 @@ pnpm build:all        # build every package
 pnpm typecheck        # typecheck every package
 pnpm lint             # lint every package
 pnpm --filter otterchat test  # chat unit tests
-pnpm --filter otterchat test:a11y  # chat accessibility tests (Playwright)
+pnpm --filter otterchat exec playwright install chromium  # once, for test:a11y
+pnpm --filter otterchat test:a11y  # chat accessibility tests (one demo test fails on purpose)
 ```
 
 Anything specific to one app can be run through a filter, or from inside its
@@ -68,12 +69,13 @@ root and forward to `apps/chat`.
 
 ## CI
 
-- `.github/workflows/chat-tests.yml`: chat unit tests on PRs and `main` pushes
-  that touch the chat app, `packages/ui` or workspace files; on same-repo PRs it
-  also runs the accessibility tests against the PR's Vercel preview (needs the
+- `.github/workflows/chat-tests.yml`: chat unit tests, only on PRs and `main`
+  pushes that touch the chat app, `packages/ui` or workspace files; on such
+  same-repo PRs it also runs the accessibility tests against the PR's Vercel preview (needs the
   `VERCEL_AUTOMATION_BYPASS_SECRET` repo secret).
 - `.github/workflows/deploy-modal.yml`: deploys `outposts/` to Modal on pushes
-  to `main`.
+  to `main` that touch `outposts/**`, `otterimage/requirements.txt`, the root
+  Python project files or the workflow (or by manual dispatch).
 
 ## Deployment
 

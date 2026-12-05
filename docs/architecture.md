@@ -24,7 +24,7 @@ The diagram source is [`diagrams/architecture.dot`](diagrams/architecture.dot)
 | `otterimage/` | Python (GPU sandbox + Modal) | FLUX.2-dev LoRA training (SFT and DPO) and the Modal inference endpoint `apps/vote` calls. |
 | `outposts/` | Python on Modal | Devin Outposts golden-demo worker image and its display wrapper. |
 | `src/otterchat/`, `pyproject.toml`, `uv.lock` | Python (uv) | Python project root for the Modal code. `src/otterchat` is only a placeholder `main()`. |
-| `.github/workflows/chat-tests.yml` | GitHub Actions | On PRs and `main` pushes that touch `apps/chat/**`, `packages/ui/**`, the root `package.json`, the lockfile or the workspace file: runs the chat unit tests, and on same-repo PRs waits for the PR's Vercel preview and runs the Playwright accessibility tests against it. |
+| `.github/workflows/chat-tests.yml` | GitHub Actions | Only on PRs and `main` pushes that touch `apps/chat/**`, `packages/ui/**`, the root `package.json`, the lockfile or the workspace file: runs the chat unit tests, and on same-repo PRs waits for the PR's Vercel preview and runs the Playwright accessibility tests against it. |
 | `.agents/skills/` | Agent skills | Coding-agent skills for working on the repo (Neon, Vercel deploy, Flags SDK, chat best practices, new-feature requirements). Not loaded by the eve runtime; the chat agent's own skills are in `apps/chat/agent/skills/`. |
 | `.github/workflows/deploy-modal.yml` | GitHub Actions | Runs `modal deploy outposts/modal_golden_demos.py` on pushes to `main` that touch `outposts/**`, `otterimage/requirements.txt`, the Python project files or the workflow. |
 
@@ -60,8 +60,9 @@ runtime at same-origin `/eve/v1/*`. The browser talks to eve with
   set, otherwise returns data URLs.
 - **Storage**: local development (`next dev` without Neon) keeps chats and eve
   cursors in localStorage. Production uses Neon Auth and Neon Postgres
-  (`chat`, `chat_event`) through Drizzle; deployments without that config fail
-  closed.
+  (`chat`, `chat_event`) through Drizzle for signed-in users; deployments without
+  that config fail closed. A signed-out visitor's anonymous first chat stays in
+  browser storage and is imported into Neon when they sign in.
 - **Flags and telemetry**: Vercel Flags SDK with the LaunchDarkly adapter
   (`lib/launchdarkly-flag.ts`, declarations in `lib/flags.ts`, which is empty
   on `main`; discovery at `/.well-known/vercel/flags`), Vercel Analytics and Toolbar, and
@@ -71,7 +72,9 @@ runtime at same-origin `/eve/v1/*`. The browser talks to eve with
 - **Tests**: `pnpm --filter otterchat test` runs the unit tests.
   `pnpm --filter otterchat test:a11y` runs Playwright + axe accessibility
   checks in `e2e/` (WCAG 2.1 A/AA, serious and critical only, color contrast
-  excluded, plus composer accessible names). Locally Playwright starts
+  excluded, plus composer accessible names). The "document declares its
+  language" test expects `lang="fr"` on purpose (a demo failure; the app renders
+  `en`), so this suite currently fails on `main`. Locally Playwright starts
   `pnpm dev` on 127.0.0.1; with `PLAYWRIGHT_BASE_URL` it targets a deployed URL
   instead, and with `VERCEL_AUTOMATION_BYPASS_SECRET` set it trades the secret
   for a Vercel bypass cookie (https `*.cognitiongtm.app` / `*.vercel.app` only)
@@ -88,7 +91,7 @@ Vercel Functions under `api/`:
 | --- | --- |
 | `POST /api/fire-feedback` | The prototype's "fire feedback" button. Forwards the post and feedback to the automation. |
 | `GET /api/relay` | Answers X's CRC challenge with `X_CONSUMER_SECRET`. |
-| `POST /api/relay` | Verifies `x-twitter-webhooks-signature`, accepts Account Activity or X Activity API post events, and forwards each delivery. |
+| `POST /api/relay` | Verifies `x-twitter-webhooks-signature-oauth2` with `X_OAUTH2_CLIENT_SECRET` when both are present, otherwise `x-twitter-webhooks-signature` with `X_CONSUMER_SECRET` (401 on mismatch), accepts Account Activity or X Activity API post events, and forwards each delivery. |
 | `GET /api/x/connect` | Starts X OAuth 2.0 PKCE for the monitored account. |
 | `GET /api/x/callback` | Checks the account, stores the refresh token in private Vercel Blob, and creates the `post.create` and `post.reply.create` subscriptions. |
 
@@ -117,7 +120,9 @@ and post-trains on those preferences:
    Vercel Blob and stores them as `vote_pair` rows. A `proxy.ts` cookie
    (`otter_voter`) identifies voters; `vote` rows record each choice.
 4. `GET /api/export` (behind `INGEST_TOKEN`) exports the preferences, which
-   `otterimage/train_flux2_dpo.py` uses for Diffusion-DPO post-training.
+   `otterimage/train_flux2_dpo.py` uses for Diffusion-DPO post-training. It
+   writes the post-trained LoRA to a `dpo/` subdirectory by default, which
+   `serve_flux2_lora.py` does not load (it loads the SFT LoRA directory).
 
 `apps/chat/lib/otterimage.ts` holds the same Modal request helper for chat,
 but nothing in chat calls it yet; the chat image picker lists AI Gateway models

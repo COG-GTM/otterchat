@@ -37,7 +37,7 @@ digraph otterchat {
     train [label="otterimage/train_flux2_lora.py\nFLUX.2-dev DreamBooth LoRA (SFT)"];
     dpo   [label="otterimage/train_flux2_dpo.py\nDiffusion-DPO on votes"];
     serve [label="otterimage/serve_flux2_lora.py\nModal POST endpoint (proxy auth)"];
-    outpost [label="outposts/modal_golden_demos.py\nDevin Outposts worker\n(deploy-modal.yml on push to main)"];
+    outpost [label="outposts/modal_golden_demos.py\nDevin Outposts worker\n(deploy-modal.yml on outposts/ or\nPython project changes in main)"];
   }
 
   neon_chat [label="Neon Postgres + Neon Auth\nchat, chat_event, neon_auth", shape=cylinder, fillcolor="#e2e8f0"];
@@ -85,5 +85,5 @@ digraph otterchat {
   blob -> train [label="instance images"];
   train -> serve [label="LoRA weights"];
   vote_api -> dpo [label="/api/export"];
-  dpo -> serve [label="post-trained LoRA"];
+  dpo -> serve [style=dashed, label="dpo/ LoRA (not loaded yet)"];
 }
