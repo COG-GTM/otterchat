@@ -65,6 +65,9 @@ digraph otterchat {
   vote_ui -> vote_api;
   vote_api -> neon_vote;
   vote_api -> serve [label="render pair"];
+  pairgen   [label="pairs:generate\n(batch script)", fillcolor="#edf2f7"];
+  pairgen -> serve [style=dashed, label="render"];
+  pairgen -> vote_api [style=dashed, label="POST /api/pairs"];
   vote_api -> blob [label="pair images"];
 
   user -> tw_ui [style=dashed, label="demo"];

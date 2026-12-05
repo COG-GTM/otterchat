@@ -53,7 +53,7 @@ Important files:
 | `lib/models.ts` | Text and image model lists, request headers, and auth attribute names. |
 | `lib/chat/use-model-selection.ts` | Keeps the picked text and image models in localStorage. |
 | `lib/chat/attachments.ts` | Turns composer attachments into eve file parts. |
-| `lib/generated-images.ts` | Stores generated images in Vercel Blob, or as data URLs in local development. |
+| `lib/generated-images.ts` | Stores generated images in Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, otherwise returns data URLs (in production too). |
 | `lib/launchdarkly-flag.ts`, `lib/flags.ts` | Vercel Flags SDK + LaunchDarkly adapter; `lib/flags.ts` holds flag declarations. |
 | `instrumentation.ts`, `instrumentation-client.ts`, `sentry.*.config.ts` | Sentry setup for server, edge, and browser. |
 | `e2e/`, `playwright.config.ts` | Playwright + axe accessibility tests (`pnpm test:a11y`). |

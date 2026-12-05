@@ -95,7 +95,7 @@ Vercel Functions under `api/`:
 | `GET /api/relay` | Answers X's CRC challenge with `X_CONSUMER_SECRET`. |
 | `POST /api/relay` | Verifies `x-twitter-webhooks-signature-oauth2` with `X_OAUTH2_CLIENT_SECRET` when both are present, otherwise `x-twitter-webhooks-signature` with `X_CONSUMER_SECRET` (401 on mismatch), accepts Account Activity or X Activity API post events, and forwards each delivery. |
 | `GET /api/x/connect` | Starts X OAuth 2.0 PKCE for the monitored account. |
-| `GET /api/x/callback` | Checks the account, stores the refresh token in private Vercel Blob, and creates the `post.create` and `post.reply.create` subscriptions. |
+| `GET /api/x/callback` | Checks the account, stores the refresh token in private Vercel Blob when X returns one, and creates the `post.create` and `post.reply.create` subscriptions. It can return 200 with `refresh_token_stored: false`, so check that field rather than subscription success. |
 
 Every forward goes through `api/_devin.ts`, which posts
 `{ source, post, feedback[] }` to `OTTERCHAT_TWITTER_WEBHOOK_URL` with the
@@ -121,7 +121,10 @@ and post-trains on those preferences:
    (`OTTERIMAGE_URL`) or optional previous (`OTTERIMAGE_PREVIOUS_URL`) model
    picked per request, as two seeds of the same prompt (pairs never compare the
    two models), uploads them to
-   Vercel Blob and stores them as `vote_pair` rows. A `proxy.ts` cookie
+   Vercel Blob and stores them as `vote_pair` rows. Batch jobs instead run
+   `pnpm --filter ottervote pairs:generate`, which renders pairs itself and posts
+   the finished image URLs to `POST /api/pairs` (behind `INGEST_TOKEN`); that
+   route only ingests pairs and never renders. A `proxy.ts` cookie
    (`otter_voter`) identifies voters; `vote` rows record each choice.
 4. `GET /api/export` (behind `INGEST_TOKEN`) exports the preferences, which
    `otterimage/train_flux2_dpo.py` uses for Diffusion-DPO post-training. It
