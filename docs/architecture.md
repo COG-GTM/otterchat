@@ -95,9 +95,9 @@ Vercel Functions under `api/`:
 | --- | --- |
 | `POST /api/fire-feedback` | Called when the prototype's Next button reaches the final step. Forwards the post and feedback to the automation. |
 | `GET /api/relay` | Answers X's CRC challenge with `X_CONSUMER_SECRET`. |
-| `POST /api/relay` | Verifies `x-twitter-webhooks-signature-oauth2` with `X_OAUTH2_CLIENT_SECRET` when both are present, otherwise `x-twitter-webhooks-signature` with `X_CONSUMER_SECRET` (401 on mismatch), accepts Account Activity or X Activity API post events, and forwards each delivery. |
+| `POST /api/relay` | Verifies `x-twitter-webhooks-signature-oauth2` with `X_OAUTH2_CLIENT_SECRET` when both are present, otherwise `x-twitter-webhooks-signature` with `X_CONSUMER_SECRET` (401 on mismatch), accepts Account Activity or X Activity API post events, and forwards each recognized post (a verified delivery with none returns 200 with `forwarded: 0`). |
 | `GET /api/x/connect` | Starts X OAuth 2.0 PKCE for the monitored account. |
-| `GET /api/x/callback` | Checks the account, stores the refresh token in private Vercel Blob when X returns one, and creates the `post.create` and `post.reply.create` subscriptions. A 200 means both subscriptions exist (502 if one fails), so X will deliver posts; the relay forwards them only if `OTTERCHAT_TWITTER_WEBHOOK_URL` and `OTTERCHAT_TWITTER_WEBHOOK_SECRET` are set (500 otherwise). `refresh_token_stored` separately reports whether X returned a refresh token to keep (the relay does not read it). |
+| `GET /api/x/callback` | Checks the account, stores the refresh token in private Vercel Blob when X returns one, and creates the `post.create` and `post.reply.create` subscriptions; the token write needs `BLOB_READ_WRITE_TOKEN` for a private store and runs before the subscriptions. A 200 means both subscriptions exist (502 if one fails), not that a delivery has reached the relay yet; the relay forwards them only if `OTTERCHAT_TWITTER_WEBHOOK_URL` and `OTTERCHAT_TWITTER_WEBHOOK_SECRET` are set (500 otherwise). `refresh_token_stored` separately reports whether X returned a refresh token to keep (the relay does not read it). |
 
 Every forward goes through `api/_devin.ts`, which posts
 `{ source, post, feedback[] }` to `OTTERCHAT_TWITTER_WEBHOOK_URL` with the

@@ -621,7 +621,8 @@ In production mode a signed-out visitor gets one free chat. `startAnonymousChatA
 (`app/actions/anon.ts`) sets the `eve_anon_session` cookie (30 days) and the client
 remembers the chat id in localStorage (`lib/chat/anon-client.ts`); `anonymousEveAuth`
 turns that cookie into an eve principal. The visitor can keep sending follow-ups
-in that chat, but once it exists the home composer is disabled with "You've used
+in that chat while the cookie is valid (after it expires the saved chat id still
+blocks new chats until they sign in), but once it exists the home composer is disabled with "You've used
 your free session. Sign in to start a new one."
 After sign-in, `claimAnonChatAction` moves the chat to the user and clears the
 cookie. It rejects chats with more than 2,000 stream events; `agent-chat-shell.tsx`
@@ -691,7 +692,9 @@ accepts at most four files per message.
 ## Feature Flags And Error Reporting
 
 Flags use the Vercel Flags SDK with the LaunchDarkly adapter
-(`LAUNCHDARKLY_SDK_KEY`, `LAUNCHDARKLY_PROJECT_KEY`, `LAUNCHDARKLY_ENVIRONMENT`)
+(`LAUNCHDARKLY_SDK_KEY` for evaluation, with the deployment targeted through a
+context built from `VERCEL_ENV`; `LAUNCHDARKLY_PROJECT_KEY` and
+`LAUNCHDARKLY_ENVIRONMENT` only build the Toolbar's dashboard link)
 and are discoverable by the Vercel Toolbar through `/.well-known/vercel/flags`
 (`FLAGS_SECRET`). Declare flags in `lib/flags.ts`.
 
