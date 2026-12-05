@@ -69,7 +69,8 @@ mode, or in localStorage in browser mode (local development and anonymous chats)
 - **Flags and telemetry**: Vercel Flags SDK with the LaunchDarkly adapter
   (`lib/launchdarkly-flag.ts`, declarations in `lib/flags.ts`, which is empty
   on `main`; discovery at `/.well-known/vercel/flags`), Vercel Analytics and Toolbar, and
-  Sentry. Sentry is on in Vercel `production` and `preview`; elsewhere
+  Sentry. Sentry is on in Vercel `production` and `preview` (browser code reads
+  `NEXT_PUBLIC_VERCEL_ENV`, server code `VERCEL_ENV`); elsewhere
   `NEXT_PUBLIC_SENTRY_ENABLED` turns on browser reporting and `SENTRY_ENABLED`
   turns on server, edge and eve agent reporting (`1` or `true`); the DSN
   comes from `NEXT_PUBLIC_SENTRY_DSN`.

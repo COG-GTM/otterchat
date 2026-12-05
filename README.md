@@ -15,7 +15,7 @@ training scripts' extra dependencies are in `otterimage/requirements.txt`:
 | Path | Description |
 | --- | --- |
 | `otterimage/` | FLUX.2-dev LoRA training (`train_flux2_lora.py`, `train_flux2_dpo.py`) and the Modal inference endpoint (`serve_flux2_lora.py`) that `apps/vote` calls. |
-| `outposts/` | Devin Outposts golden-demo worker on Modal, deployed by `.github/workflows/deploy-modal.yml` on `main` pushes that touch it or the Python project files. |
+| `outposts/` | Devin Outposts golden-demo worker on Modal, deployed by `.github/workflows/deploy-modal.yml` on `main` pushes that touch it, `otterimage/requirements.txt`, or the Python project files. |
 
 ## Architecture
 

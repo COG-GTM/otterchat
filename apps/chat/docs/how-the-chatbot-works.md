@@ -699,8 +699,9 @@ and are discoverable by the Vercel Toolbar through `/.well-known/vercel/flags`
 (`FLAGS_SECRET`). Declare flags in `lib/flags.ts`.
 
 Sentry reports from the browser, server, and edge runtimes. It is on in Vercel
-`production` and `preview`, and elsewhere only when `NEXT_PUBLIC_SENTRY_ENABLED`
-(browser) or `SENTRY_ENABLED` (server and edge) is `1` or `true`
+`production` and `preview` (the browser reads `NEXT_PUBLIC_VERCEL_ENV`, the
+server `VERCEL_ENV`), and elsewhere only when `NEXT_PUBLIC_SENTRY_ENABLED`
+(browser) or `SENTRY_ENABLED` (server, edge and eve agent) is `1` or `true`
 (`lib/sentry-enabled.ts`). The DSN comes from `NEXT_PUBLIC_SENTRY_DSN`, a Vercel
 environment variable rather than a value in the repo.
 
