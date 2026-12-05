@@ -96,7 +96,7 @@ Vercel Functions under `api/`:
 | `GET /api/relay` | Answers X's CRC challenge with `X_CONSUMER_SECRET`. |
 | `POST /api/relay` | Verifies `x-twitter-webhooks-signature-oauth2` with `X_OAUTH2_CLIENT_SECRET` when both are present, otherwise `x-twitter-webhooks-signature` with `X_CONSUMER_SECRET` (401 on mismatch), accepts Account Activity or X Activity API post events, and forwards each delivery. |
 | `GET /api/x/connect` | Starts X OAuth 2.0 PKCE for the monitored account. |
-| `GET /api/x/callback` | Checks the account, stores the refresh token in private Vercel Blob when X returns one, and creates the `post.create` and `post.reply.create` subscriptions. It returns 502 if a subscription fails and can return 200 with `refresh_token_stored: false`, so setup succeeded only when the response is 200 with `refresh_token_stored: true`. |
+| `GET /api/x/callback` | Checks the account, stores the refresh token in private Vercel Blob when X returns one, and creates the `post.create` and `post.reply.create` subscriptions. A 200 means both subscriptions exist (502 if one fails), which is all the relay needs; `refresh_token_stored` separately reports whether X returned a refresh token to keep (the relay does not read it). |
 
 Every forward goes through `api/_devin.ts`, which posts
 `{ source, post, feedback[] }` to `OTTERCHAT_TWITTER_WEBHOOK_URL` with the
