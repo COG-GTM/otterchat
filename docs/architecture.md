@@ -35,7 +35,8 @@ lists `apps/*` and `packages/*`). Python code shares one uv project at the root.
 
 A Next.js 16 app wrapped with `withEve(nextConfig)`, which mounts the eve
 runtime at same-origin `/eve/v1/*`. The browser talks to eve with
-`useEveAgent()` and persists the event stream through server actions.
+`useEveAgent()` and persists the event stream through server actions in Neon
+mode, or in localStorage in browser mode (local development and anonymous chats).
 
 - **Request proxy**: `proxy.ts` (Next.js 16's replacement for middleware)
   guards the page routes (`/`, `/chat/*`, `/auth/*`, `/sentry-example-page`).
@@ -92,11 +93,11 @@ Vercel Functions under `api/`:
 
 | Route | Purpose |
 | --- | --- |
-| `POST /api/fire-feedback` | The prototype's "fire feedback" button. Forwards the post and feedback to the automation. |
+| `POST /api/fire-feedback` | Called when the prototype's Next button reaches the final step. Forwards the post and feedback to the automation. |
 | `GET /api/relay` | Answers X's CRC challenge with `X_CONSUMER_SECRET`. |
 | `POST /api/relay` | Verifies `x-twitter-webhooks-signature-oauth2` with `X_OAUTH2_CLIENT_SECRET` when both are present, otherwise `x-twitter-webhooks-signature` with `X_CONSUMER_SECRET` (401 on mismatch), accepts Account Activity or X Activity API post events, and forwards each delivery. |
 | `GET /api/x/connect` | Starts X OAuth 2.0 PKCE for the monitored account. |
-| `GET /api/x/callback` | Checks the account, stores the refresh token in private Vercel Blob when X returns one, and creates the `post.create` and `post.reply.create` subscriptions. A 200 means both subscriptions exist (502 if one fails), which is all the relay needs; `refresh_token_stored` separately reports whether X returned a refresh token to keep (the relay does not read it). |
+| `GET /api/x/callback` | Checks the account, stores the refresh token in private Vercel Blob when X returns one, and creates the `post.create` and `post.reply.create` subscriptions. A 200 means both subscriptions exist (502 if one fails), so X will deliver posts; the relay forwards them only if `OTTERCHAT_TWITTER_WEBHOOK_URL` and `OTTERCHAT_TWITTER_WEBHOOK_SECRET` are set (500 otherwise). `refresh_token_stored` separately reports whether X returned a refresh token to keep (the relay does not read it). |
 
 Every forward goes through `api/_devin.ts`, which posts
 `{ source, post, feedback[] }` to `OTTERCHAT_TWITTER_WEBHOOK_URL` with the

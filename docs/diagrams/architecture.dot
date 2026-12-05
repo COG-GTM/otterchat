@@ -50,13 +50,13 @@ digraph otterchat {
 
   user -> proxy;
   proxy -> chat_ui;
-  chat_ui -> chat_act [label="persist events"];
+  chat_ui -> chat_act [label="persist events\n(Neon mode; browser mode\nuses localStorage)"];
   chat_ui -> eve_routes [label="send + stream"];
   eve_routes -> agent;
   agent -> gateway;
   agent -> blob [label="generated images"];
   chat_act -> neon_chat;
-  chat_ui -> saas [style=dashed, label="flags (root layout)"];
+  chat_ui -> saas [style=dashed, label="flags (root layout;\nnone declared on main)"];
   agent -> saas [style=dashed, label="errors"];
   ci -> proxy [style=dashed, label="a11y vs PR preview"];
 
