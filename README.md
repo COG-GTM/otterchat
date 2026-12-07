@@ -45,7 +45,9 @@ its system libraries, which needs sudo on Linux); they start `pnpm dev` on port
 3000, or reuse one already running there. Set `PLAYWRIGHT_BASE_URL` to test a
 deployed URL instead; a protected Vercel preview also needs
 `VERCEL_AUTOMATION_BYPASS_SECRET` (Deployment Protection → Protection Bypass for
-Automation).
+Automation). The secret is only sent to `https://*.vercel.app` or
+`https://*.cognitiongtm.app` URLs, so only set it when testing this project's own
+previews.
 
 ```bash
 pnpm --filter otterchat test                                          # unit tests
