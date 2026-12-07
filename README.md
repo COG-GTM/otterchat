@@ -34,7 +34,8 @@ credentials". Either create a key at
 <https://vercel.com/dashboard/ai/api-keys> and add the line
 `AI_GATEWAY_API_KEY=<your key>` to `apps/chat/.env.local` in your editor (the
 file is gitignored), or run `pnpm exec eve link` from `apps/chat` to link a Vercel project and pull
-`VERCEL_OIDC_TOKEN`. Restart `pnpm dev` afterwards.
+`VERCEL_OIDC_TOKEN` (needs a Vercel account and `pnpm dlx vercel@latest login`
+first). Restart `pnpm dev` afterwards.
 
 `pnpm lint` only runs in packages that define a `lint` script (currently
 `otterchat-twitter`); the other packages rely on `pnpm typecheck`.
