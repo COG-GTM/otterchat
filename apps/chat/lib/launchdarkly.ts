@@ -17,8 +17,15 @@ function getClient() {
 
   clientPromise ??= (async () => {
     const client = init(sdkKey);
-    await client.waitForInitialization({ timeout: 5 });
-    return client;
+
+    try {
+      await client.waitForInitialization({ timeout: 5 });
+      return client;
+    } catch (error) {
+      client.close();
+      clientPromise = null;
+      throw error;
+    }
   })();
 
   return clientPromise;
@@ -54,7 +61,13 @@ export async function boolVariation(
   defaultValue: boolean,
   context: LDContext = anonymousContext,
 ) {
-  const client = await getClient();
+  let client: LDClient | null;
+
+  try {
+    client = await getClient();
+  } catch {
+    return defaultValue;
+  }
 
   if (!client) {
     return defaultValue;
