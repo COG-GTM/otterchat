@@ -206,11 +206,15 @@ export function AgentChatShell({
         });
 
         if (!value) {
-          setHistory((items) =>
-            items.some((item) => item.id === chat.id)
+          setHistory((items) => {
+            const oldest = items.at(-1);
+            const beyondLoadedPages =
+              cursorRef.current && oldest && chat.updatedAt < oldest.updatedAt;
+
+            return items.some((item) => item.id === chat.id) || beyondLoadedPages
               ? items
-              : [...items, chat].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-          );
+              : [...items, chat].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+          });
         }
       };
 
