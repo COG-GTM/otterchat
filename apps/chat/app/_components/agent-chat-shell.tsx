@@ -194,11 +194,6 @@ export function AgentChatShell({
 
   const handleToggleFavorite = useCallback(
     async (chat: ChatListItem, favorite: boolean) => {
-      if (!viewerState) {
-        // DEMO BUG (intentional): favorite icon renders for signed-out users but clicking it is a no-op (favorites require a user)
-        return;
-      }
-
       const applyFavorite = (value: boolean) => {
         setFavorites((items) => {
           const rest = items.filter((item) => item.id !== chat.id);
@@ -226,7 +221,7 @@ export function AgentChatShell({
         applyFavorite(!favorite);
       }
     },
-    [viewerState],
+    [],
   );
 
   const loadMoreChats = useCallback(async () => {
@@ -420,8 +415,7 @@ export function AgentChatShell({
       : undefined;
 
   const showFavorites =
-    favoritesEnabled &&
-    (!viewerState || setupStatusState.storageMode === "database");
+    favoritesEnabled && Boolean(viewerState) && setupStatusState.storageMode === "database";
 
   const sidebar = (
     <ChatSidebar
