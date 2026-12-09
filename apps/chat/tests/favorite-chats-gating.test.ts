@@ -20,7 +20,8 @@ describe("favorite chats are gated on a signed-in database viewer", () => {
 
   it("hides the star for signed-out viewers", () => {
     assert.doesNotMatch(showFavorites, /!viewerState/);
-    assert.match(showFavorites, /Boolean\(viewerState\)\s*&&/);
+    assert.match(showFavorites, /(?<!!\s*)Boolean\(viewerState\)\s*&&/);
+    assert.doesNotMatch(showFavorites, /!\s*Boolean\(viewerState\)/);
   });
 
   it("requires database storage and the feature flag", () => {
