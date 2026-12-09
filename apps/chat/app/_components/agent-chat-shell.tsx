@@ -199,21 +199,30 @@ export function AgentChatShell({
         return;
       }
 
-      const previous = favorites;
+      const applyFavorite = (value: boolean) => {
+        setFavorites((items) => {
+          const rest = items.filter((item) => item.id !== chat.id);
+          return value ? [chat, ...rest] : rest;
+        });
 
-      setFavorites((items) =>
-        favorite
-          ? [chat, ...items.filter((item) => item.id !== chat.id)]
-          : items.filter((item) => item.id !== chat.id),
-      );
+        if (!value) {
+          setHistory((items) =>
+            items.some((item) => item.id === chat.id)
+              ? items
+              : [...items, chat].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+          );
+        }
+      };
+
+      applyFavorite(favorite);
 
       try {
         await setChatFavoriteAction({ chatId: chat.id, favorite });
       } catch {
-        setFavorites(previous);
+        applyFavorite(!favorite);
       }
     },
-    [favorites, viewerState],
+    [viewerState],
   );
 
   const loadMoreChats = useCallback(async () => {
