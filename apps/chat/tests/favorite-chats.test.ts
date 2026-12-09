@@ -60,8 +60,16 @@ describe("AgentChatShell wires the sidebar favorite star through canFavoriteChat
       /const showFavorites = canFavoriteChats\(\{[^}]*favoritesEnabled[^}]*signedIn: Boolean\(viewerState\)[^}]*storageMode: setupStatusState\.storageMode[^}]*\}\)/,
       "showFavorites must be computed with canFavoriteChats({ favoritesEnabled, signedIn: Boolean(viewerState), storageMode })",
     );
+    const sidebars = source.match(/<ChatSidebar\b[^>]*>/g) ?? [];
+    assert.ok(sidebars.length > 0, "AgentChatShell must render ChatSidebar");
+    for (const sidebar of sidebars) {
+      assert.match(
+        sidebar,
+        /\sfavoritesEnabled=\{showFavorites\}/,
+        "every ChatSidebar (desktop and mobile) must receive favoritesEnabled={showFavorites}",
+      );
+    }
     const sidebarProps = source.match(/favoritesEnabled=\{([^}]*)\}/g) ?? [];
-    assert.ok(sidebarProps.length > 0, "ChatSidebar must receive favoritesEnabled");
     for (const prop of sidebarProps) {
       assert.equal(prop, "favoritesEnabled={showFavorites}");
     }
