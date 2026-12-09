@@ -33,6 +33,7 @@ import {
   SIDEBAR_COOKIE_NAME,
 } from "@/lib/chat/sidebar-state";
 import { claimAnonChatAction } from "@/app/actions/anon";
+import { setChatFavoriteAction } from "@/app/actions/chat";
 import {
   ANON_LIMIT_REACHED_REASON,
   clearStoredAnonChatId,
@@ -63,6 +64,8 @@ export function AgentChatShell({
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [history, setHistory] = useState<ChatListItem[]>([...initialChats]);
+  const [favorites, setFavorites] = useState<ChatListItem[]>([]);
+  const [favoritesEnabled, setFavoritesEnabled] = useState(false);
   const [nextCursor, setNextCursor] = useState(initialNextCursor);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -118,6 +121,13 @@ export function AgentChatShell({
   }, []);
 
   const touchChat = useCallback((chat: ChatListItem) => {
+    setFavorites((items) =>
+      items.map((item) =>
+        item.id === chat.id
+          ? { ...item, title: chat.title || item.title, updatedAt: chat.updatedAt }
+          : item,
+      ),
+    );
     setHistory((items) => {
       const current = items.find((item) => item.id === chat.id);
 
@@ -133,13 +143,16 @@ export function AgentChatShell({
   }, []);
 
   const updateChatTitle = useCallback((chatId: string, title: string) => {
-    setHistory((items) =>
-      items.map((item) => (item.id === chatId ? { ...item, title } : item)),
-    );
+    const rename = (items: ChatListItem[]) =>
+      items.map((item) => (item.id === chatId ? { ...item, title } : item));
+
+    setHistory(rename);
+    setFavorites(rename);
   }, []);
 
   const removeChat = useCallback((chatId: string) => {
     setHistory((items) => items.filter((item) => item.id !== chatId));
+    setFavorites((items) => items.filter((item) => item.id !== chatId));
   }, []);
 
   const startNewChat = useCallback(() => {
@@ -177,6 +190,30 @@ export function AgentChatShell({
       }
     },
     [anonChatId, removeChat, setupStatusState.storageMode, startNewChat, viewerState],
+  );
+
+  const handleToggleFavorite = useCallback(
+    async (chat: ChatListItem, favorite: boolean) => {
+      if (!viewerState) {
+        // DEMO BUG (intentional): favorite icon renders for signed-out users but clicking it is a no-op (favorites require a user)
+        return;
+      }
+
+      const previous = favorites;
+
+      setFavorites((items) =>
+        favorite
+          ? [chat, ...items.filter((item) => item.id !== chat.id)]
+          : items.filter((item) => item.id !== chat.id),
+      );
+
+      try {
+        await setChatFavoriteAction({ chatId: chat.id, favorite });
+      } catch {
+        setFavorites(previous);
+      }
+    },
+    [favorites, viewerState],
   );
 
   const loadMoreChats = useCallback(async () => {
@@ -218,11 +255,15 @@ export function AgentChatShell({
   const setBootstrapData = useCallback(
     ({
       chats,
+      favorites: incomingFavorites,
+      favoritesEnabled: incomingFavoritesEnabled,
       nextCursor: incomingNextCursor,
       setupStatus: incomingSetupStatus,
       viewer: incomingViewer,
     }: {
       readonly chats: readonly ChatListItem[];
+      readonly favorites: readonly ChatListItem[];
+      readonly favoritesEnabled: boolean;
       readonly nextCursor: string | null;
       readonly setupStatus: SetupStatus;
       readonly viewer: Viewer | null;
@@ -230,6 +271,8 @@ export function AgentChatShell({
       setSetupStatusState(incomingSetupStatus);
       setViewerState(incomingViewer);
       const usesBrowserStorage = incomingSetupStatus.storageMode === "browser";
+      setFavoritesEnabled(incomingFavoritesEnabled);
+      setFavorites(incomingViewer && !usesBrowserStorage ? [...incomingFavorites] : []);
       const nextChats =
         incomingViewer && usesBrowserStorage
           ? listClientChats(incomingSetupStatus.storageMode)
@@ -363,15 +406,22 @@ export function AgentChatShell({
       ? ANON_LIMIT_REACHED_REASON
       : undefined;
 
+  const showFavorites =
+    favoritesEnabled &&
+    (!viewerState || setupStatusState.storageMode === "database");
+
   const sidebar = (
     <ChatSidebar
       activeChatId={activeChatId}
       chats={history}
+      favorites={favorites}
+      favoritesEnabled={showFavorites}
       hasMoreChats={Boolean(nextCursor)}
       isLoadingChats={historyLoading}
       isLoadingMore={loadingMore}
       newSessionDisabledReason={newSessionDisabledReason}
       onDeleteChat={handleDeleteChat}
+      onToggleFavorite={handleToggleFavorite}
       onLoadMoreChats={loadMoreChats}
       onNavigate={handleSidebarNavigate}
       onNewChat={startNewChat}
@@ -459,11 +509,14 @@ export function AgentChatShell({
               activeChatId={activeChatId}
               chats={history}
               className="w-[84vw] max-w-80"
+              favorites={favorites}
+              favoritesEnabled={showFavorites}
               hasMoreChats={Boolean(nextCursor)}
               isLoadingChats={historyLoading}
               isLoadingMore={loadingMore}
               newSessionDisabledReason={newSessionDisabledReason}
               onDeleteChat={handleDeleteChat}
+              onToggleFavorite={handleToggleFavorite}
               onLoadMoreChats={loadMoreChats}
               onNavigate={handleSidebarNavigate}
               onNewChat={startNewChat}
