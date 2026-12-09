@@ -54,7 +54,14 @@ export async function boolVariation(
   defaultValue: boolean,
   context: LDContext = anonymousContext,
 ) {
-  const client = await getClient();
+  let client: LDClient | null;
+
+  try {
+    client = await getClient();
+  } catch {
+    clientPromise = null;
+    return defaultValue;
+  }
 
   if (!client) {
     return defaultValue;

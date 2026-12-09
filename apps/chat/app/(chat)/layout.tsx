@@ -35,7 +35,7 @@ async function ResolvedChatBootstrap() {
     viewer && usesDatabase
       ? await listChatsPageByUser(viewer.id)
       : { items: [], nextCursor: null };
-  const favoritesEnabled = await favoriteChats().catch(() => false);
+  const favoritesEnabled = await favoriteChats();
   const favorites =
     viewer && usesDatabase && favoritesEnabled ? await listFavoriteChatsByUser(viewer.id) : [];
 
