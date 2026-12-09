@@ -29,6 +29,14 @@ describe("favorite chats are gated on a signed-in database viewer", () => {
     assert.doesNotMatch(showFavorites, /\|\|/);
   });
 
+  it("passes the gated value to every sidebar instance", () => {
+    const sidebarProps = [...shell.matchAll(/favoritesEnabled=\{([^}]*)\}/g)].map((m) => m[1]);
+    assert.ok(sidebarProps.length >= 2, "expected desktop and mobile sidebars");
+    for (const prop of sidebarProps) {
+      assert.equal(prop, "showFavorites");
+    }
+  });
+
   it("does not silently swallow clicks in the toggle handler", () => {
     assert.doesNotMatch(toggleHandler, /if \(!viewerState\)\s*\{[\s\S]*?return;/);
     assert.match(toggleHandler, /setChatFavoriteAction/);
