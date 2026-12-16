@@ -6,6 +6,9 @@ import createWithVercelToolbar from "@vercel/toolbar/plugins/next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Next strips RSC headers (e.g. Next-Router-State-Tree) from the request proxy.ts sees unless this
+  // is set; proxy.ts needs them to reject malformed router state with a 400.
+  skipProxyUrlNormalize: true,
   experimental: {
     // otterimage cold starts on Modal take ~150s with no stream events
     proxyTimeout: 300_000,
