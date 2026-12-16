@@ -34,10 +34,11 @@ export function parseChatMessage(value: unknown): string {
   return value;
 }
 
-// Postgres jsonb cannot store NUL characters, BigInts or cycles. Drizzle's
-// JSON.stringify would only catch them after earlier writes in the same save had
-// run, so they are refused up front. Each object is expanded once, so shared
-// references in the decoded action arguments cannot multiply the work.
+// Postgres jsonb cannot store NUL characters, BigInts or cycles, and binary data
+// is never valid chat state. Drizzle's JSON.stringify would only catch them after
+// earlier writes in the same save had run, so they are refused up front. Each
+// object is expanded once, so shared references in the decoded action arguments
+// cannot multiply the work.
 function isStorableJson(root: object): boolean {
   const open = new WeakSet<object>();
   const finished = new WeakSet<object>();
@@ -47,7 +48,7 @@ function isStorableJson(root: object): boolean {
     const { value, exit } = pending.pop()!;
     if (typeof value === "string") {
       if (value.includes(NUL_CHARACTER)) return false;
-    } else if (typeof value === "bigint") {
+    } else if (typeof value === "bigint" || ArrayBuffer.isView(value) || value instanceof ArrayBuffer) {
       return false;
     } else if (typeof value === "object" && value !== null) {
       if (exit) {

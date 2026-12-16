@@ -66,10 +66,10 @@ describe("chat server action input", () => {
     assert.equal(parseJsonObject(node, "session"), node);
   });
 
-  it("rejects BigInts and circular references, which JSON cannot serialize", () => {
+  it("rejects BigInts, circular references and binary data", () => {
     const cyclic: Record<string, unknown> = { text: "hi" };
     cyclic.parts = [{ parent: cyclic }];
-    for (const value of [{ count: BigInt(1) }, cyclic]) {
+    for (const value of [{ count: BigInt(1) }, cyclic, { bytes: new Uint8Array(1_000_000) }, { buffer: new ArrayBuffer(8) }]) {
       assert.throws(() => parseJsonObject(value, "session"), invalid("Invalid session."));
     }
   });
