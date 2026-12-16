@@ -12,20 +12,32 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
+import {
+  parseActionInput,
+  parseChatId,
+  parseChatMessage,
+  parseEventIndex,
+  parseJsonObject,
+  parseJsonObjectList,
+} from "@/lib/chat/action-input";
 import { assertChatMessageLength } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
 
 export async function createChatAction(input?: { readonly pendingUserMessage?: string }) {
   const viewer = await requireViewer();
+  const rawPendingUserMessage =
+    input === undefined || input === null ? undefined : parseActionInput(input).pendingUserMessage;
+  const pendingUserMessage =
+    rawPendingUserMessage === undefined || rawPendingUserMessage === null
+      ? undefined
+      : parseChatMessage(rawPendingUserMessage);
 
-  if (input?.pendingUserMessage) {
-    assertChatMessageLength(input.pendingUserMessage);
+  if (pendingUserMessage) {
+    assertChatMessageLength(pendingUserMessage);
   }
 
-  return createChat(viewer.id, {
-    pendingUserMessage: input?.pendingUserMessage,
-  });
+  return createChat(viewer.id, { pendingUserMessage });
 }
 
 export async function saveChatSnapshotAction(input: {
@@ -34,11 +46,12 @@ export async function saveChatSnapshotAction(input: {
   readonly session: SessionState;
 }) {
   const viewer = await requireViewer();
+  const { chatId, events, session } = parseActionInput(input);
 
   await saveChatSnapshot({
-    chatId: input.chatId,
-    events: input.events,
-    session: input.session,
+    chatId: parseChatId(chatId),
+    events: parseJsonObjectList<HandleMessageStreamEvent>(events, "events"),
+    session: parseJsonObject<SessionState>(session, "session"),
     userId: viewer.id,
   });
 
@@ -50,12 +63,14 @@ export async function markChatPendingMessageAction(input: {
   readonly message: string;
 }) {
   const viewer = await requireViewer();
+  const { chatId, message } = parseActionInput(input);
+  const pendingMessage = parseChatMessage(message);
 
-  assertChatMessageLength(input.message);
+  assertChatMessageLength(pendingMessage);
 
   return markChatPendingMessage({
-    chatId: input.chatId,
-    message: input.message,
+    chatId: parseChatId(chatId),
+    message: pendingMessage,
     userId: viewer.id,
   });
 }
@@ -64,7 +79,7 @@ export async function clearChatPendingMessageAction(chatId: string) {
   const viewer = await requireViewer();
 
   await clearChatPendingMessage({
-    chatId,
+    chatId: parseChatId(chatId),
     userId: viewer.id,
   });
 
@@ -77,11 +92,12 @@ export async function skipChatAuthorizationAction(input: {
   readonly session: SessionState;
 }) {
   const viewer = await requireViewer();
+  const { chatId, events, session } = parseActionInput(input);
 
   return skipChatAuthorization({
-    chatId: input.chatId,
-    events: input.events,
-    session: input.session,
+    chatId: parseChatId(chatId),
+    events: parseJsonObjectList<HandleMessageStreamEvent>(events, "events"),
+    session: parseJsonObject<SessionState>(session, "session"),
     userId: viewer.id,
   });
 }
@@ -92,11 +108,12 @@ export async function appendChatEventAction(input: {
   readonly eventIndex: number;
 }) {
   const viewer = await requireViewer();
+  const { chatId, event, eventIndex } = parseActionInput(input);
 
   await appendChatEvent({
-    chatId: input.chatId,
-    event: input.event,
-    eventIndex: input.eventIndex,
+    chatId: parseChatId(chatId),
+    event: parseJsonObject<HandleMessageStreamEvent>(event, "event"),
+    eventIndex: parseEventIndex(eventIndex),
     userId: viewer.id,
   });
 
@@ -108,10 +125,11 @@ export async function saveChatSessionStateAction(input: {
   readonly session: SessionState;
 }) {
   const viewer = await requireViewer();
+  const { chatId, session } = parseActionInput(input);
 
   await saveChatSessionState({
-    chatId: input.chatId,
-    session: input.session,
+    chatId: parseChatId(chatId),
+    session: parseJsonObject<SessionState>(session, "session"),
     userId: viewer.id,
   });
 
@@ -121,7 +139,7 @@ export async function saveChatSessionStateAction(input: {
 export async function deleteChatAction(chatId: string) {
   const viewer = await requireViewer();
 
-  await deleteChatForUser(chatId, viewer.id);
+  await deleteChatForUser(parseChatId(chatId), viewer.id);
 
   return listChatsByUser(viewer.id);
 }
