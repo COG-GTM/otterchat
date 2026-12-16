@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { assertChatMessageLength, MAX_CHAT_MESSAGE_CHARS } from "../lib/chat/limits.ts";
+import {
+  assertChatMessageLength,
+  assertOptionalChatMessage,
+  MAX_CHAT_MESSAGE_CHARS,
+} from "../lib/chat/limits.ts";
 
 describe("assertChatMessageLength", () => {
   it("accepts a normal chat message", () => {
@@ -37,4 +41,38 @@ describe("assertChatMessageLength", () => {
       });
     });
   }
+});
+
+// createChatAction validates its optional pendingUserMessage with this guard, so falsy
+// non-strings must not be skipped the way the old `if (input?.pendingUserMessage)` check did.
+describe("assertOptionalChatMessage", () => {
+  it("allows an omitted message", () => {
+    assert.doesNotThrow(() => assertOptionalChatMessage(undefined));
+  });
+
+  it("allows a string message", () => {
+    assert.doesNotThrow(() => assertOptionalChatMessage("Hello otter"));
+    assert.doesNotThrow(() => assertOptionalChatMessage(""));
+  });
+
+  for (const [label, value] of [
+    ["false", false],
+    ["0", 0],
+    ["null", null],
+    ["NaN", Number.NaN],
+  ] as const) {
+    it(`rejects falsy non-string ${label}`, () => {
+      assert.throws(() => assertOptionalChatMessage(value), {
+        name: "Error",
+        message: "Message must be a string.",
+      });
+    });
+  }
+
+  it("still enforces the length limit", () => {
+    assert.throws(
+      () => assertOptionalChatMessage("a".repeat(MAX_CHAT_MESSAGE_CHARS + 1)),
+      /characters or fewer/,
+    );
+  });
 });

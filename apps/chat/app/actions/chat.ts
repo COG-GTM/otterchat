@@ -12,7 +12,7 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
-import { assertChatMessageLength } from "@/lib/chat/limits";
+import { assertChatMessageLength, assertOptionalChatMessage } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
 
@@ -21,9 +21,7 @@ export async function createChatAction(input?: { readonly pendingUserMessage?: s
 
   const pendingUserMessage = input?.pendingUserMessage;
 
-  if (pendingUserMessage !== undefined) {
-    assertChatMessageLength(pendingUserMessage);
-  }
+  assertOptionalChatMessage(pendingUserMessage);
 
   return createChat(viewer.id, { pendingUserMessage });
 }
