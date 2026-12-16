@@ -1,6 +1,10 @@
 export const DEFAULT_CHAT_TITLE = "New chat";
 
-export function createFallbackTitle(input: string) {
+export function createFallbackTitle(input: unknown) {
+  if (typeof input !== "string") {
+    return DEFAULT_CHAT_TITLE;
+  }
+
   const text = input
     .replace(/\s+/g, " ")
     .replace(/[`*_#>]/g, "")
