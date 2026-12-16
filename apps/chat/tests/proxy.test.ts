@@ -60,6 +60,11 @@ describe("proxy server-action bodies", () => {
     );
     assert.equal(isPassThrough(response), true);
   });
+
+  it("leaves urlencoded action bodies to Next, which 404s them without decoding", async () => {
+    const response = await proxy(actionRequest("a=b", "application/x-www-form-urlencoded"));
+    assert.equal(isPassThrough(response), true);
+  });
 });
 
 describe("proxy page-route methods", () => {

@@ -25,10 +25,11 @@ export async function proxy(request: NextRequest) {
   return new NextResponse(null, { status: 405, headers: { Allow: "GET, HEAD, POST" } });
 }
 
-// Next decodes non-multipart server-action bodies with JSON.parse and answers anything else
-// (e.g. a scripted POST with a junk body) with an unhandled 500 SyntaxError.
+// Next decodes server-action bodies with JSON.parse unless they are multipart (busboy) or exactly
+// urlencoded (404 without decoding), and answers a junk body with an unhandled 500 SyntaxError.
 async function isDecodableActionBody(request: NextRequest) {
-  if (request.headers.get("content-type")?.startsWith("multipart/form-data")) {
+  const contentType = request.headers.get("content-type");
+  if (contentType?.startsWith("multipart/form-data") || contentType === "application/x-www-form-urlencoded") {
     return true;
   }
 
