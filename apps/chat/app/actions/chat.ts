@@ -12,6 +12,7 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
+import { assertChatEventIndex } from "@/lib/chat/event-index";
 import { assertChatMessageLength } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
@@ -92,6 +93,8 @@ export async function appendChatEventAction(input: {
   readonly eventIndex: number;
 }) {
   const viewer = await requireViewer();
+
+  assertChatEventIndex(input.eventIndex);
 
   await appendChatEvent({
     chatId: input.chatId,
