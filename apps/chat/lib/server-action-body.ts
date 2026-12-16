@@ -30,7 +30,7 @@ export function hasInvalidTypedArrayReference(formData: FormData): boolean {
           return true;
         }
       } else if (node !== null && typeof node === "object") {
-        pending.push(...Object.values(node));
+        for (const child of Object.values(node)) pending.push(child);
       }
     }
   }

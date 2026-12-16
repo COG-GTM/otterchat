@@ -84,6 +84,12 @@ describe("multipart server-action bodies with a missing typed-array reference (O
     });
   }
 
+  it("forwards a valid argument holding a 150,000-element array without overflowing the stack", async () => {
+    const fields: Case["fields"] = [["0", JSON.stringify([new Array(150_000).fill(0)])]];
+    assert.equal(hasInvalidTypedArrayReference(toFormData(fields)), false);
+    assert.equal(await isMalformedServerActionBody(serverActionRequest(toFormData(fields))), false);
+  });
+
   it("forwards non-multipart server-action bodies untouched (JSON-encoded action args)", async () => {
     const request = serverActionRequest('["$A1"]', { "content-type": "text/plain;charset=UTF-8" });
     assert.equal(await isMalformedServerActionBody(request), false);
