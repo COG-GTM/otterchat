@@ -161,6 +161,22 @@ export function AgentChatShell({
     }
   }, []);
 
+  useEffect(() => {
+    if (!favoritesEnabled || !mobileSidebarOpen) {
+      return;
+    }
+
+    const androidWindow = window as AndroidBackButtonWindow;
+    androidWindow.otterchatHandleBackButton = () => {
+      setMobileSidebarOpen(false);
+      return true;
+    };
+
+    return () => {
+      delete androidWindow.otterchatHandleBackButton;
+    };
+  }, [favoritesEnabled, mobileSidebarOpen]);
+
   const handleDeleteChat = useCallback(
     async (chatId: string) => {
       try {
@@ -517,6 +533,11 @@ export function AgentChatShell({
     </ChatShellProvider>
   );
 }
+
+// Read by MainActivity.java on Android back presses; returning true consumes the press.
+type AndroidBackButtonWindow = Window & {
+  otterchatHandleBackButton?: () => boolean;
+};
 
 function SidebarCookieScript() {
   const source = `try{var match=document.cookie.match(/(?:^|; )${SIDEBAR_COOKIE_NAME}=([^;]*)/);var value=match?decodeURIComponent(match[1]):"";if(value==="closed"){document.documentElement.dataset.eveChatSidebar="closed";}}catch{}`;
