@@ -8,7 +8,11 @@ import {
 
 const validInput = {
   events: [{ type: "message" }],
-  session: { id: "session-1" },
+  session: {
+    continuationToken: "token-1",
+    sessionId: "session-1",
+    streamIndex: 3,
+  },
   title: "Hello",
 };
 
