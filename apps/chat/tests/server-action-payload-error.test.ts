@@ -106,6 +106,22 @@ describe("isMalformedServerActionPayloadError", () => {
     assert.equal(isMalformedServerActionPayloadError(originRejected, "action"), false);
   });
 
+  it("flags server references with malformed or unknown ids (Next E1442/E974)", () => {
+    // Stacks captured from `next start` for `0=["$h1"]` with a crafted `1={"id":...}` part.
+    const withNextErrorCode = (error: Error, code: string) =>
+      Object.defineProperty(error, "__NEXT_ERROR_CODE", { value: code, enumerable: false });
+    const badIdFormat = errorWithStack(
+      withNextErrorCode(new Error('The Server Reference ID did not match the expected format. Received "x".'), "E1442"),
+      [`j (${APP_CHUNK}:12:237)`, `Object.get (${APP_CHUNK}:13:2876)`, `e7 (${NEXT_RUNTIME}:11:84306)`],
+    );
+    const unknownId = errorWithStack(
+      withNextErrorCode(new Error('Failed to find Server Action "0000000000000000000000000000000000000000ab".'), "E974"),
+      [`i (${APP_CHUNK}:11:85023)`, `Object.get (${APP_CHUNK}:13:2951)`, `e7 (${NEXT_RUNTIME}:11:84306)`],
+    );
+    assert.equal(isMalformedServerActionPayloadError(badIdFormat, "action"), true);
+    assert.equal(isMalformedServerActionPayloadError(unknownId, "action"), true);
+  });
+
   it("flags server references to reserved module ids that React can't resolve", () => {
     const reservedId = errorWithStack(
       new Error(
