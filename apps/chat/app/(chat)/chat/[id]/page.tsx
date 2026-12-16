@@ -1,7 +1,10 @@
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { AgentChatRouteSync } from "@/app/_components/agent-chat-route-sync";
 import { SessionChatPage } from "@/app/_components/session-chat-page";
+import { ANON_SESSION_COOKIE_NAME } from "@/lib/anon-session";
+import { isChatRouteNotFound } from "@/lib/chat/chat-route-access";
 import { isProvisionalChatId } from "@/lib/chat/provisional-chat";
 import { getChatForUser } from "@/lib/db/queries";
 import { getServerViewer } from "@/lib/session";
@@ -41,7 +44,9 @@ async function ExistingChat({
       ? await getChatForUser(chatId, viewer.id)
       : null;
 
-  if (viewer && appReady && usesDatabase && !activeChat) {
+  const anonSessionToken = (await cookies()).get(ANON_SESSION_COOKIE_NAME)?.value;
+
+  if (isChatRouteNotFound({ activeChat, anonSessionToken, appReady, usesDatabase, viewer })) {
     notFound();
   }
 

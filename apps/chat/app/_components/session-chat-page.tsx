@@ -78,6 +78,9 @@ export function SessionChatPage({
   const router = useRouter();
   const toastError = clientError && dismissedError !== clientError ? clientError : null;
   const isLoadingChat = !activeChat;
+  // A signed-in viewer still on their unclaimed anonymous chat sees a read-only browser copy until
+  // the shell's claim replaces the route; the database has no row for this ID yet.
+  const awaitingAnonClaim = Boolean(viewer) && anonChatId === chatId;
 
   useEffect(() => {
     currentChatIdRef.current = chatId;
@@ -236,7 +239,15 @@ export function SessionChatPage({
 
     void (async () => {
       try {
-        const chat = await getClientChat(chatStorageMode, chatId);
+        const storedChat = await getClientChat(
+          awaitingAnonClaim ? "browser" : chatStorageMode,
+          chatId,
+        );
+        // Without a session or pending message nothing resumes or sends under the unclaimed ID.
+        const chat =
+          storedChat && awaitingAnonClaim
+            ? { ...storedChat, pendingUserMessage: null, session: undefined }
+            : storedChat;
 
         if (cancelled) {
           return;
@@ -273,6 +284,7 @@ export function SessionChatPage({
       abortController.abort();
     };
   }, [
+    awaitingAnonClaim,
     chatId,
     chatStorageMode,
     isAnonChat,
@@ -424,10 +436,12 @@ export function SessionChatPage({
   const composerDisabled =
     !setupStatus.appReady ||
     isLoadingChat ||
+    awaitingAnonClaim ||
     Boolean(pendingUserMessage) ||
     controllerStatus.isDisabled;
   const sessionInstanceKey = activeChat ? `${chatId}:loaded` : `${chatId}:loading`;
   const composerDisabledReason = getSessionComposerDisabledReason({
+    awaitingAnonClaim,
     controllerStatus,
     isLoadingChat,
     pendingUserMessage,
@@ -505,11 +519,13 @@ function getRestorablePendingUserMessage(
 }
 
 function getSessionComposerDisabledReason({
+  awaitingAnonClaim,
   controllerStatus,
   isLoadingChat,
   pendingUserMessage,
   setupStatus,
 }: {
+  readonly awaitingAnonClaim: boolean;
   readonly controllerStatus: AgentChatControllerStatus;
   readonly isLoadingChat: boolean;
   readonly pendingUserMessage: string | null;
@@ -525,6 +541,10 @@ function getSessionComposerDisabledReason({
 
   if (isLoadingChat) {
     return "Chat history is still loading.";
+  }
+
+  if (awaitingAnonClaim) {
+    return "Saving this chat to your account.";
   }
 
   if (!setupStatus.authReady) {
