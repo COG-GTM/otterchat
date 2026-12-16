@@ -13,6 +13,7 @@ import {
   skipChatAuthorization,
 } from "@/lib/db/queries";
 import { assertChatMessageLength } from "@/lib/chat/limits";
+import { parseSessionStateInput } from "@/lib/chat/session-state-input";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
 
@@ -107,11 +108,12 @@ export async function saveChatSessionStateAction(input: {
   readonly chatId: string;
   readonly session: SessionState;
 }) {
+  const { chatId, session } = parseSessionStateInput(input);
   const viewer = await requireViewer();
 
   await saveChatSessionState({
-    chatId: input.chatId,
-    session: input.session,
+    chatId,
+    session,
     userId: viewer.id,
   });
 
