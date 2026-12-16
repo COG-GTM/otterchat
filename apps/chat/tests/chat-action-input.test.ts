@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import {
@@ -93,4 +94,35 @@ describe("other chat server action inputs", () => {
     assertRejected(chatSnapshotInput, { chatId, events: null, session });
     assertRejected(chatSnapshotInput, { chatId, events: [null], session });
   });
+});
+
+describe("chat server actions wire in input validation", () => {
+  const source = readFileSync(new URL("../app/actions/chat.ts", import.meta.url), "utf8");
+  const actions = source
+    .split("export async function ")
+    .slice(1)
+    .map((chunk) => ({ body: chunk, name: chunk.slice(0, chunk.indexOf("(")) }));
+
+  it("finds the exported actions", () => {
+    assert.ok(actions.some((action) => action.name === "appendChatEventAction"));
+    assert.ok(actions.length >= 8);
+  });
+
+  for (const { body, name } of actions) {
+    it(`${name} checks the viewer, then parses its raw input before using it`, () => {
+      const viewerAt = body.indexOf("await requireViewer();");
+      const parseAt = body.indexOf("parseChatActionInput(");
+      const firstLine = body.slice(0, body.indexOf("{\n"));
+      const rawParam = firstLine.includes("rawInput") ? "rawInput" : "rawChatId";
+
+      assert.ok(viewerAt >= 0, `${name} must call requireViewer`);
+      assert.ok(parseAt > viewerAt, `${name} must validate input after requireViewer`);
+      assert.match(body.slice(parseAt), new RegExp(`^parseChatActionInput\\(\\w+, ${rawParam}\\)`));
+      assert.equal(
+        body.slice(body.indexOf("{\n"), parseAt).includes(`${rawParam}.`),
+        false,
+        `${name} must not read ${rawParam} before validating it`,
+      );
+    });
+  }
 });
