@@ -70,7 +70,11 @@ export function ChatSidebar({
   const newSessionActive = activeChatId === null;
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const favoriteChats = favoritesEnabled ? chats.filter((chat) => chat.favorited) : [];
-  const recentChats = favoritesEnabled ? chats.filter((chat) => !chat.favorited) : chats;
+  const recentChats = favoritesEnabled
+    ? chats
+        .filter((chat) => !chat.favorited)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    : chats;
   const renderChatRow = (chat: ChatListItem) => (
     <ChatSidebarRow
       active={activeChatId === chat.id}
