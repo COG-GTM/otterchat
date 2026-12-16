@@ -12,6 +12,7 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
+import { assertChatEventsInput } from "@/lib/chat/action-input";
 import { assertChatMessageLength } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
@@ -33,6 +34,8 @@ export async function saveChatSnapshotAction(input: {
   readonly events: readonly HandleMessageStreamEvent[];
   readonly session: SessionState;
 }) {
+  assertChatEventsInput(input);
+
   const viewer = await requireViewer();
 
   await saveChatSnapshot({
@@ -76,6 +79,8 @@ export async function skipChatAuthorizationAction(input: {
   readonly events: readonly HandleMessageStreamEvent[];
   readonly session: SessionState;
 }) {
+  assertChatEventsInput(input);
+
   const viewer = await requireViewer();
 
   return skipChatAuthorization({
