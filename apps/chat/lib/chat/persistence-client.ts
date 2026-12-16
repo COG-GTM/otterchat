@@ -69,9 +69,17 @@ export async function markClientChatPendingMessage(
   storageMode: StorageMode,
   input: { readonly chatId: string; readonly message: string },
 ) {
-  return storageMode === "browser"
-    ? markLocalChatPendingMessage(input.chatId, input.message)
-    : markChatPendingMessageAction(input);
+  if (storageMode === "browser") {
+    return markLocalChatPendingMessage(input.chatId, input.message);
+  }
+
+  const result = await markChatPendingMessageAction(input);
+
+  if ("error" in result) {
+    throw new Error(result.error);
+  }
+
+  return result;
 }
 
 export async function clearClientChatPendingMessage(

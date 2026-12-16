@@ -12,7 +12,11 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
-import { assertChatMessageLength } from "@/lib/chat/limits";
+import {
+  assertChatMessageLength,
+  EMPTY_CHAT_MESSAGE_ERROR,
+  isEmptyChatMessage,
+} from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
 
@@ -50,6 +54,10 @@ export async function markChatPendingMessageAction(input: {
   readonly message: string;
 }) {
   const viewer = await requireViewer();
+
+  if (isEmptyChatMessage(input.message)) {
+    return { error: EMPTY_CHAT_MESSAGE_ERROR, ok: false } as const;
+  }
 
   assertChatMessageLength(input.message);
 
