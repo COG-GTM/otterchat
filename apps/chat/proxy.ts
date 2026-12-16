@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // still land; other methods are rejected.
 export function proxy(request: NextRequest) {
   const { method, headers } = request;
-  if (headers.has("next-action") && isCrossOriginAction(headers)) {
+  if (method === "POST" && headers.has("next-action") && isCrossOriginAction(headers)) {
     return new NextResponse(null, { status: 403 });
   }
 

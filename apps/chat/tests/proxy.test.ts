@@ -102,6 +102,12 @@ describe("proxy non-action requests (unchanged)", () => {
     assert.equal(isPassThrough(proxy(request("/", { headers: { origin: "https://evil.example" } }))), true);
   });
 
+  it("passes cross-origin GET and HEAD through even with a Next-Action header (Next only runs actions on POST)", () => {
+    const headers = { "next-action": "abc123", origin: "https://evil.example", host: "otterchat.cognitiongtm.app" };
+    assert.equal(isPassThrough(proxy(request("/", { headers }))), true);
+    assert.equal(isPassThrough(proxy(request("/", { method: "HEAD", headers }))), true);
+  });
+
   it("redirects non-action POSTs with 303", () => {
     const response = proxy(request("/chat/abc", { method: "POST" }));
     assert.equal(response.status, 303);
