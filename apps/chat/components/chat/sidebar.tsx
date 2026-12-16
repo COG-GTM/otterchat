@@ -28,6 +28,8 @@ import { cn } from "@/lib/utils";
 
 const activeRowClass = "bg-primary/20 font-medium text-foreground hover:bg-primary/25";
 const inactiveRowClass = "text-muted-foreground hover:bg-muted/50 hover:text-foreground";
+// Touch screens have no hover to reveal row actions, so show them as 44px targets (Apple HIG).
+const touchRowActionClass = "pointer-coarse:size-11 pointer-coarse:opacity-100";
 
 export function ChatSidebar({
   activeChatId,
@@ -274,7 +276,9 @@ function ChatSidebarRow({
       <Link
         className={cn(
           "flex h-8 min-w-0 items-center px-2 text-xs",
-          onToggleFavorite ? "pr-14" : "pr-8",
+          onToggleFavorite
+            ? "pr-14 pointer-coarse:h-11 pointer-coarse:pr-24 pointer-coarse:text-sm"
+            : "pr-8",
         )}
         href={`/chat/${chat.id}`}
         onClick={() => onNavigate?.(chat.id)}
@@ -288,6 +292,8 @@ function ChatSidebarRow({
           aria-pressed={favorited}
           className={cn(
             "absolute top-1/2 right-7 -translate-y-1/2 rounded-full transition-opacity hover:bg-muted focus-visible:opacity-100",
+            touchRowActionClass,
+            "pointer-coarse:right-11",
             favorited
               ? "text-amber-500 opacity-100"
               : "text-muted-foreground opacity-0 group-hover/session:opacity-100",
@@ -297,19 +303,27 @@ function ChatSidebarRow({
           type="button"
           variant="ghost"
         >
-          <StarIcon className={cn("size-3.5", favorited && "fill-current")} />
+          <StarIcon
+            className={cn("size-3.5 pointer-coarse:size-4", favorited && "fill-current")}
+          />
         </Button>
       ) : null}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             aria-label="Chat actions"
-            className="absolute top-1/2 right-1 -translate-y-1/2 rounded-full border border-border/60 bg-background opacity-0 shadow-xs transition-opacity hover:bg-muted group-hover/session:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+            className={cn(
+              "absolute top-1/2 right-1 -translate-y-1/2 rounded-full border border-border/60 bg-background opacity-0 shadow-xs transition-opacity hover:bg-muted group-hover/session:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100",
+              onToggleFavorite && [
+                touchRowActionClass,
+                "pointer-coarse:right-0 pointer-coarse:border-transparent pointer-coarse:bg-transparent pointer-coarse:text-muted-foreground pointer-coarse:shadow-none",
+              ],
+            )}
             size="icon-xs"
             type="button"
             variant="ghost"
           >
-            <EllipsisIcon className="size-3.5" />
+            <EllipsisIcon className={cn("size-3.5", onToggleFavorite && "pointer-coarse:size-4")} />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={2}>
