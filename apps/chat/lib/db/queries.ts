@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, lt, or, sql } from "drizzle-orm";
 import type { HandleMessageStreamEvent, SessionState } from "eve/client";
+import { resolveEventIndex } from "@/lib/chat/event-index";
 import { isChatTurnSettledEvent } from "@/lib/chat/events";
 import type { ActiveChat, ChatListItem, ChatListPage } from "@/lib/chat/types";
 import { createFallbackTitle, DEFAULT_CHAT_TITLE } from "@/lib/chat/title";
@@ -385,12 +386,23 @@ export async function appendChatEvent({
     throw new Error("Chat not found.");
   }
 
+  const resolvedEventIndex = await resolveEventIndex(eventIndex, async () => {
+    const [lastEvent] = await db
+      .select({ eventIndex: chatEvent.eventIndex })
+      .from(chatEvent)
+      .where(eq(chatEvent.chatId, chatId))
+      .orderBy(desc(chatEvent.eventIndex))
+      .limit(1);
+
+    return lastEvent?.eventIndex;
+  });
+
   await db
     .insert(chatEvent)
     .values({
       chatId,
       event,
-      eventIndex,
+      eventIndex: resolvedEventIndex,
       id: randomUUID(),
     })
     .onConflictDoUpdate({
