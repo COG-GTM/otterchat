@@ -1,5 +1,6 @@
 const APP_BUILD_FRAME = /[\\/]\.next[\\/]/;
 const NEXT_RUNTIME_FRAME = /[\\/]next[\\/]dist[\\/]compiled[\\/]/;
+const FLIGHT_SERIALIZATION_ERROR = /\b(?:Client|Server) Components?\b/;
 
 // Next decodes a server action's arguments with React's Flight reply parser
 // before the action runs. Malformed payloads (e.g. scanners posting a valid
@@ -7,7 +8,9 @@ const NEXT_RUNTIME_FRAME = /[\\/]next[\\/]dist[\\/]compiled[\\/]/;
 // has Next runtime frames and no frames from the app's own build output.
 // Errors Next raises on purpose carry a `__NEXT_ERROR_CODE` (e.g. the 413 body
 // size limit, the CSRF origin check) and stay reported as errors; React's
-// decoder errors don't have one.
+// decoder errors don't have one. React also throws inside the runtime when an
+// action returns a value it can't serialize; those errors name Client/Server
+// Components and are app bugs.
 export function isMalformedServerActionPayloadError(
   error: unknown,
   routeType: string,
@@ -16,7 +19,8 @@ export function isMalformedServerActionPayloadError(
     routeType !== "action" ||
     !(error instanceof Error) ||
     !error.stack ||
-    "__NEXT_ERROR_CODE" in error
+    "__NEXT_ERROR_CODE" in error ||
+    FLIGHT_SERIALIZATION_ERROR.test(error.message)
   ) {
     return false;
   }

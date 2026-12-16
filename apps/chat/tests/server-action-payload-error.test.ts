@@ -106,6 +106,24 @@ describe("isMalformedServerActionPayloadError", () => {
     assert.equal(isMalformedServerActionPayloadError(originRejected, "action"), false);
   });
 
+  it("keeps unserializable action results (app bugs) as errors", () => {
+    // Stacks captured from `next start` for actions returning a class instance and a function.
+    const classInstance = errorWithStack(
+      new Error(
+        "Only plain objects, and a few built-ins, can be passed to Client Components from Server Components. Classes or null prototypes are not supported.",
+      ),
+      [`eH (${NEXT_RUNTIME}:11:75662)`, `eK (${NEXT_RUNTIME}:11:80734)`, `eQ (${NEXT_RUNTIME}:11:81477)`],
+    );
+    const fn = errorWithStack(
+      new Error(
+        'Functions cannot be passed directly to Client Components unless you explicitly expose it by marking it with "use server". Or maybe you meant to call this function rather than return it.',
+      ),
+      [`eH (${NEXT_RUNTIME}:11:76943)`, `eK (${NEXT_RUNTIME}:11:80734)`],
+    );
+    assert.equal(isMalformedServerActionPayloadError(classInstance, "action"), false);
+    assert.equal(isMalformedServerActionPayloadError(fn, "action"), false);
+  });
+
   it("does not match Next paths that only appear in the error message", () => {
     const error = errorWithStack(new Error(`failed to load ${NEXT_RUNTIME}`), [
       `n (${APP_CHUNK}:2:1282)`,
