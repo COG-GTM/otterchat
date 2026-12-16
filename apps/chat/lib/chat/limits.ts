@@ -12,10 +12,10 @@ export function getChatMessageLengthError(message: string) {
   return `Messages must be ${MAX_CHAT_MESSAGE_CHARS.toLocaleString()} characters or fewer.`;
 }
 
-export function assertChatMessageLength(message: string) {
-  const error = getChatMessageLengthError(message);
-
-  if (error) {
-    throw new Error(error);
+export function getChatMessageInputError(message: unknown) {
+  if (typeof message !== "string" || !message.trim()) {
+    return "Message cannot be empty.";
   }
+
+  return getChatMessageLengthError(message);
 }

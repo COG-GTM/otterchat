@@ -12,20 +12,23 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
-import { assertChatMessageLength } from "@/lib/chat/limits";
+import { getChatMessageInputError } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
 
 export async function createChatAction(input?: { readonly pendingUserMessage?: string }) {
   const viewer = await requireViewer();
+  const pendingUserMessage = input?.pendingUserMessage;
 
-  if (input?.pendingUserMessage) {
-    assertChatMessageLength(input.pendingUserMessage);
+  if (pendingUserMessage !== undefined) {
+    const error = getChatMessageInputError(pendingUserMessage);
+
+    if (error) {
+      return { error };
+    }
   }
 
-  return createChat(viewer.id, {
-    pendingUserMessage: input?.pendingUserMessage,
-  });
+  return createChat(viewer.id, { pendingUserMessage });
 }
 
 export async function saveChatSnapshotAction(input: {
@@ -51,7 +54,15 @@ export async function markChatPendingMessageAction(input: {
 }) {
   const viewer = await requireViewer();
 
-  assertChatMessageLength(input.message);
+  if (typeof input?.chatId !== "string") {
+    return { error: "Chat not found." };
+  }
+
+  const error = getChatMessageInputError(input.message);
+
+  if (error) {
+    return { error };
+  }
 
   return markChatPendingMessage({
     chatId: input.chatId,
