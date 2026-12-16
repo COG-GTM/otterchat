@@ -36,7 +36,9 @@ import { claimAnonChatAction } from "@/app/actions/anon";
 import {
   ANON_LIMIT_REACHED_REASON,
   clearStoredAnonChatId,
+  getSignInCallbackPath,
   getStoredAnonChatId,
+  isAnonChatClaimLocation,
   storeAnonChatId,
 } from "@/lib/chat/anon-client";
 import {
@@ -107,7 +109,9 @@ export function AgentChatShell({
 
   const requestSignIn = useCallback((draft?: string) => {
     setDraftBeforeSignIn(draft?.trim() ?? "");
-    setSignInCallbackPath(window.location.pathname || "/");
+    setSignInCallbackPath(
+      getSignInCallbackPath(window.location.pathname, getStoredAnonChatId()),
+    );
     setAuthDialogOpen(true);
   }, []);
 
@@ -305,7 +309,7 @@ export function AgentChatShell({
           setAnonChatId(null);
           touchChat(claimed);
 
-          if (window.location.pathname === `/chat/${storedAnonChatId}`) {
+          if (isAnonChatClaimLocation(window.location, storedAnonChatId)) {
             router.replace(`/chat/${claimed.id}`, { scroll: false });
           }
         } else {
@@ -315,6 +319,13 @@ export function AgentChatShell({
 
           clearStoredAnonChatId();
           setAnonChatId(null);
+
+          if (
+            window.location.pathname === "/" &&
+            isAnonChatClaimLocation(window.location, storedAnonChatId)
+          ) {
+            router.replace("/", { scroll: false });
+          }
         }
       } catch {
         claimStartedRef.current = false;
