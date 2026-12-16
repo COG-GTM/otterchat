@@ -12,6 +12,7 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
+import { type AppendChatEventInput, parseAppendChatEventInput } from "@/lib/chat/event-input";
 import { assertChatMessageLength } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
@@ -86,17 +87,14 @@ export async function skipChatAuthorizationAction(input: {
   });
 }
 
-export async function appendChatEventAction(input: {
-  readonly chatId: string;
-  readonly event: HandleMessageStreamEvent;
-  readonly eventIndex: number;
-}) {
+export async function appendChatEventAction(input: AppendChatEventInput) {
   const viewer = await requireViewer();
+  const { chatId, event, eventIndex } = parseAppendChatEventInput(input);
 
   await appendChatEvent({
-    chatId: input.chatId,
-    event: input.event,
-    eventIndex: input.eventIndex,
+    chatId,
+    event,
+    eventIndex,
     userId: viewer.id,
   });
 
