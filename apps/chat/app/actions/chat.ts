@@ -1,6 +1,7 @@
 "use server";
 
 import type { HandleMessageStreamEvent, SessionState } from "eve/client";
+import { UnauthenticatedError } from "@/lib/auth-errors";
 import {
   appendChatEvent,
   clearChatPendingMessage,
@@ -136,7 +137,7 @@ async function requireViewer() {
   const viewer = await getServerViewer(setupStatus);
 
   if (!viewer) {
-    throw new Error("Sign in to continue.");
+    throw new UnauthenticatedError();
   }
 
   return viewer;
