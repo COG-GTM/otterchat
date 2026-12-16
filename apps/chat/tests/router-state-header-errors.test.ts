@@ -1,50 +1,45 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 
-import { isRouterStateHeaderError } from "../lib/router-state-header-errors.ts";
+const captureRequestError = mock.fn();
+mock.module("@sentry/nextjs", { namedExports: { captureRequestError } });
 
-describe("isRouterStateHeaderError", () => {
-  it("matches the error Next throws for a malformed Next-Router-State-Tree header (OTTERCHAT-X)", () => {
-    assert.equal(
-      isRouterStateHeaderError(new Error("The router state header was sent but could not be parsed.")),
-      true,
-    );
-  });
+const { onRequestError } = await import("../instrumentation.ts");
 
-  it("matches Next's oversized and duplicate router state header errors", () => {
-    assert.equal(isRouterStateHeaderError(new Error("The router state header was too large.")), true);
-    assert.equal(
-      isRouterStateHeaderError(
-        new Error("Multiple router state headers were sent. This is not allowed."),
-      ),
-      true,
-    );
-  });
+const request = { path: "/chat/123", method: "POST", headers: {} };
+const context = {
+  routerKind: "App Router",
+  routePath: "/(chat)/chat/[id]",
+  routeType: "render",
+  renderSource: "react-server-components",
+  revalidateReason: undefined,
+} as const;
 
-  it("does not match app errors, look-alike messages, or non-Error values", () => {
-    assert.equal(isRouterStateHeaderError(new Error("Chat not found.")), false);
-    assert.equal(
-      isRouterStateHeaderError(new Error("Failed: The router state header was sent but could not be parsed.")),
-      false,
-    );
-    assert.equal(isRouterStateHeaderError("The router state header was too large."), false);
-    assert.equal(isRouterStateHeaderError(undefined), false);
-    assert.equal(isRouterStateHeaderError(null), false);
-  });
-});
+function reported(error: unknown): boolean {
+  captureRequestError.mock.resetCalls();
+  onRequestError(error, request, context);
+  return captureRequestError.mock.callCount() === 1;
+}
 
 describe("instrumentation.ts onRequestError", () => {
-  const source = readFileSync(new URL("../instrumentation.ts", import.meta.url), "utf8");
+  it("does not report the malformed Next-Router-State-Tree header error (OTTERCHAT-X)", () => {
+    assert.equal(reported(new Error("The router state header was sent but could not be parsed.")), false);
+  });
 
-  it("skips router state header errors before forwarding to Sentry.captureRequestError", () => {
-    assert.match(
-      source,
-      /import\s*\{\s*isRouterStateHeaderError\s*\}\s*from\s*["'](?:\.\/|@\/)lib\/router-state-header-errors["']/,
-    );
-    const guard = source.indexOf("if (isRouterStateHeaderError(error)) return;");
-    const capture = source.indexOf("Sentry.captureRequestError(error, request, context)");
-    assert.ok(guard !== -1, "onRequestError must return early for router state header errors");
-    assert.ok(capture > guard, "onRequestError must still forward other errors to Sentry");
+  it("does not report Next's oversized and duplicate router state header errors", () => {
+    assert.equal(reported(new Error("The router state header was too large.")), false);
+    assert.equal(reported(new Error("Multiple router state headers were sent. This is not allowed.")), false);
+  });
+
+  it("forwards app errors to Sentry.captureRequestError with the original arguments", () => {
+    const error = new Error("Chat not found.");
+    assert.equal(reported(error), true);
+    assert.deepEqual(captureRequestError.mock.calls[0].arguments, [error, request, context]);
+  });
+
+  it("forwards look-alike messages and non-Error values", () => {
+    assert.equal(reported(new Error("Failed: The router state header was sent but could not be parsed.")), true);
+    assert.equal(reported("The router state header was too large."), true);
+    assert.equal(reported(undefined), true);
   });
 });
