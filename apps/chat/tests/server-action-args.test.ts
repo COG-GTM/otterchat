@@ -52,6 +52,13 @@ describe("hasActionArgumentList", () => {
     assert.equal(await hasActionArgumentList(request), false);
   });
 
+  it("leaves bodies over Next's 1 MiB action limit unparsed for Next to reject", async () => {
+    const oversized = `"${"x".repeat(1024 * 1024)}"`;
+    const request = actionRequest(oversized, TEXT);
+    assert.equal(await hasActionArgumentList(request), true);
+    assert.equal((await request.text()).length, oversized.length);
+  });
+
   it("leaves the original request body readable for Next.js", async () => {
     const request = actionRequest('["chat-1"]', TEXT);
     assert.equal(await hasActionArgumentList(request), true);
