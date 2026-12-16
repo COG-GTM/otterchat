@@ -46,8 +46,23 @@ describe("parseChatSnapshotInput", () => {
 });
 
 describe("parseChatSnapshotInput with large malformed payloads", () => {
-  it("rejects a large array of invalid events by stopping at the first invalid one", () => {
+  it("rejects a large array of invalid events", () => {
     const events = Array.from({ length: 100_000 }, () => null);
     assert.throws(() => parseChatSnapshotInput({ ...validInput, events }), /Invalid chat snapshot/);
+  });
+
+  it("stops validating events at the first invalid one", () => {
+    let laterEventReads = 0;
+    const laterEvent = {
+      get type() {
+        laterEventReads += 1;
+        return "session.waiting";
+      },
+    };
+    assert.throws(
+      () => parseChatSnapshotInput({ ...validInput, events: [null, laterEvent] }),
+      /Invalid chat snapshot/,
+    );
+    assert.equal(laterEventReads, 0);
   });
 });
