@@ -8,10 +8,10 @@ import {
   createAnonSessionToken,
   verifyAnonSessionToken,
 } from "@/lib/anon-session";
-import { guardAnonChatClaim } from "@/lib/anon-claim";
 import { importChat } from "@/lib/db/queries";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
+import { guardDatabaseViewer } from "@/lib/viewer-guard";
 
 const CLAIM_MAX_EVENTS = 2_000;
 
@@ -58,7 +58,7 @@ export async function claimAnonChatAction(input: {
   readonly title: string;
 }) {
   const setupStatus = await getSetupStatus();
-  const guard = await guardAnonChatClaim(setupStatus.storageMode, () =>
+  const guard = await guardDatabaseViewer(setupStatus.storageMode, () =>
     getServerViewer(setupStatus),
   );
 

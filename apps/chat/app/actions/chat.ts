@@ -15,9 +15,16 @@ import {
 import { assertChatMessageLength } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
+import { guardDatabaseViewer } from "@/lib/viewer-guard";
 
 export async function createChatAction(input?: { readonly pendingUserMessage?: string }) {
-  const viewer = await requireViewer();
+  const guard = await requireViewer();
+
+  if (!guard.ok) {
+    return guard;
+  }
+
+  const { viewer } = guard;
 
   if (input?.pendingUserMessage) {
     assertChatMessageLength(input.pendingUserMessage);
@@ -33,7 +40,13 @@ export async function saveChatSnapshotAction(input: {
   readonly events: readonly HandleMessageStreamEvent[];
   readonly session: SessionState;
 }) {
-  const viewer = await requireViewer();
+  const guard = await requireViewer();
+
+  if (!guard.ok) {
+    return guard;
+  }
+
+  const { viewer } = guard;
 
   await saveChatSnapshot({
     chatId: input.chatId,
@@ -49,7 +62,13 @@ export async function markChatPendingMessageAction(input: {
   readonly chatId: string;
   readonly message: string;
 }) {
-  const viewer = await requireViewer();
+  const guard = await requireViewer();
+
+  if (!guard.ok) {
+    return guard;
+  }
+
+  const { viewer } = guard;
 
   assertChatMessageLength(input.message);
 
@@ -61,7 +80,13 @@ export async function markChatPendingMessageAction(input: {
 }
 
 export async function clearChatPendingMessageAction(chatId: string) {
-  const viewer = await requireViewer();
+  const guard = await requireViewer();
+
+  if (!guard.ok) {
+    return guard;
+  }
+
+  const { viewer } = guard;
 
   await clearChatPendingMessage({
     chatId,
@@ -76,7 +101,13 @@ export async function skipChatAuthorizationAction(input: {
   readonly events: readonly HandleMessageStreamEvent[];
   readonly session: SessionState;
 }) {
-  const viewer = await requireViewer();
+  const guard = await requireViewer();
+
+  if (!guard.ok) {
+    return guard;
+  }
+
+  const { viewer } = guard;
 
   return skipChatAuthorization({
     chatId: input.chatId,
@@ -91,7 +122,13 @@ export async function appendChatEventAction(input: {
   readonly event: HandleMessageStreamEvent;
   readonly eventIndex: number;
 }) {
-  const viewer = await requireViewer();
+  const guard = await requireViewer();
+
+  if (!guard.ok) {
+    return guard;
+  }
+
+  const { viewer } = guard;
 
   await appendChatEvent({
     chatId: input.chatId,
@@ -107,7 +144,13 @@ export async function saveChatSessionStateAction(input: {
   readonly chatId: string;
   readonly session: SessionState;
 }) {
-  const viewer = await requireViewer();
+  const guard = await requireViewer();
+
+  if (!guard.ok) {
+    return guard;
+  }
+
+  const { viewer } = guard;
 
   await saveChatSessionState({
     chatId: input.chatId,
@@ -119,7 +162,13 @@ export async function saveChatSessionStateAction(input: {
 }
 
 export async function deleteChatAction(chatId: string) {
-  const viewer = await requireViewer();
+  const guard = await requireViewer();
+
+  if (!guard.ok) {
+    return guard;
+  }
+
+  const { viewer } = guard;
 
   await deleteChatForUser(chatId, viewer.id);
 
@@ -129,15 +178,7 @@ export async function deleteChatAction(chatId: string) {
 async function requireViewer() {
   const setupStatus = await getSetupStatus();
 
-  if (setupStatus.storageMode !== "database") {
-    throw new Error("Database persistence is not enabled.");
-  }
-
-  const viewer = await getServerViewer(setupStatus);
-
-  if (!viewer) {
-    throw new Error("Sign in to continue.");
-  }
-
-  return viewer;
+  return guardDatabaseViewer(setupStatus.storageMode, () =>
+    getServerViewer(setupStatus),
+  );
 }
