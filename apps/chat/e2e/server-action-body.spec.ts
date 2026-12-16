@@ -15,8 +15,8 @@ async function captureRealServerAction(page: Page) {
     const request = route.request();
     const id = request.headers()["next-action"];
     if (request.method() !== "POST" || !id) return route.continue();
-    const response = await route.fetch();
     actionId = id;
+    const response = await route.fetch();
     status = response.status();
     await route.fulfill({ response });
   });
@@ -30,14 +30,18 @@ async function captureRealServerAction(page: Page) {
     await input.fill("hello");
     await page.getByRole("button", { name: "Send message" }).click();
     await expect
-      .poll(() => actionId, { message: "home page never called a server action", timeout: 5_000 })
+      .poll(() => actionId, { message: "home page never called a server action", timeout: 10_000 })
       .toBeTruthy();
   }).toPass({ timeout: 60_000 });
+  await expect.poll(() => status, { message: "server action never responded", timeout: 30_000 }).toBeDefined();
 
   return { actionId: actionId!, status: status! };
 }
 
 test.describe("server action request bodies", () => {
+  // Cold preview deployments can take a while to serve the first action.
+  test.describe.configure({ timeout: 120_000 });
+
   let actionId: string;
 
   test.beforeEach(async ({ page }) => {
