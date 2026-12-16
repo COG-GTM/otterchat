@@ -11,13 +11,28 @@ export class ChatNotFoundError extends Error {
   }
 }
 
+export type DroppedChatErrorAttributes = {
+  readonly transaction?: string;
+  readonly requestPath?: string;
+};
+
+// Keeps ChatNotFoundError out of Sentry issues/alerts, but hands each drop to
+// `reportDropped` so repeated access to unowned chats stays visible (as a log).
 export function dropExpectedChatErrors(
   event: ErrorEvent,
   hint: EventHint,
+  reportDropped?: (attributes: DroppedChatErrorAttributes) => void,
 ): ErrorEvent | null {
-  if (hint.originalException instanceof ChatNotFoundError) return null;
-  const isChatNotFound = event.exception?.values?.some(
-    (value) => value.type === CHAT_NOT_FOUND_ERROR_NAME,
-  );
-  return isChatNotFound ? null : event;
+  const isChatNotFound =
+    hint.originalException instanceof ChatNotFoundError ||
+    event.exception?.values?.some((value) => value.type === CHAT_NOT_FOUND_ERROR_NAME);
+
+  if (!isChatNotFound) return event;
+
+  const requestPath = event.contexts?.nextjs?.request_path;
+  reportDropped?.({
+    transaction: event.transaction,
+    requestPath: typeof requestPath === "string" ? requestPath : undefined,
+  });
+  return null;
 }

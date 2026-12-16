@@ -51,6 +51,29 @@ describe("dropExpectedChatErrors", () => {
     assert.equal(dropExpectedChatErrors(typeError, {}), typeError);
   });
 
+  it("reports each dropped event with its transaction and request path", () => {
+    const event: ErrorEvent = {
+      ...errorEvent(CHAT_NOT_FOUND_ERROR_NAME, "Chat not found."),
+      transaction: "POST /chat/[id]",
+      contexts: { nextjs: { request_path: "/chat/7281464c-37cb-42df-8325-bd35c528d964" } },
+    };
+    const reported: unknown[] = [];
+    assert.equal(dropExpectedChatErrors(event, {}, (attributes) => reported.push(attributes)), null);
+    assert.deepEqual(reported, [
+      {
+        transaction: "POST /chat/[id]",
+        requestPath: "/chat/7281464c-37cb-42df-8325-bd35c528d964",
+      },
+    ]);
+  });
+
+  it("does not report events it keeps", () => {
+    const event = errorEvent("TypeError", "boom");
+    let calls = 0;
+    dropExpectedChatErrors(event, {}, () => calls++);
+    assert.equal(calls, 0);
+  });
+
   it("still reports events without exception data", () => {
     const message: ErrorEvent = { type: undefined, message: "something broke" };
     assert.equal(dropExpectedChatErrors(message, {}), message);
@@ -66,9 +89,10 @@ describe("chat ownership checks throw ChatNotFoundError", () => {
   });
 
   for (const file of ["sentry.server.config.ts", "sentry.edge.config.ts"]) {
-    it(`${file} filters expected chat errors in beforeSend`, () => {
+    it(`${file} filters expected chat errors in beforeSend and logs each drop`, () => {
       const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-      assert.match(source, /beforeSend:\s*dropExpectedChatErrors/);
+      assert.match(source, /beforeSend:\s*\(event, hint\)\s*=>\s*dropExpectedChatErrors\(event, hint,/);
+      assert.match(source, /Sentry\.logger\.warn\(\s*"Chat not found"/);
     });
   }
 });

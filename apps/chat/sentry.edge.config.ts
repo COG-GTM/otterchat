@@ -10,5 +10,8 @@ Sentry.init({
   tracesSampleRate: 1,
   enableLogs: true,
   dataCollection: {},
-  beforeSend: dropExpectedChatErrors,
+  beforeSend: (event, hint) =>
+    dropExpectedChatErrors(event, hint, (attributes) =>
+      Sentry.logger.warn("Chat not found", attributes),
+    ),
 });
