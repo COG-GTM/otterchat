@@ -87,7 +87,9 @@ describe("proxy passes legitimate server-action bodies through to Next", () => {
         events: [{ type: "tool-call", input: { location: { city: "SF", coords: [37.7, -122.4] } } }],
       },
     ]);
-    assert.equal(isPassThrough(await proxy(actionRequest(payload, "text/plain;charset=UTF-8"))), true);
+    const request = actionRequest(payload, "text/plain;charset=UTF-8");
+    assert.equal(isPassThrough(await proxy(request)), true);
+    assert.equal(await request.text(), payload, "proxy must leave the body readable for Next's decoder");
   });
 
   it("ignores brackets inside JSON strings when measuring depth", async () => {
@@ -96,8 +98,9 @@ describe("proxy passes legitimate server-action bodies through to Next", () => {
   });
 
   it("passes a shallow multipart body through, ignoring bracket-heavy raw FormData values", async () => {
-    const response = await proxy(multipartActionRequest({ "0": '["$K1"]', "1_message": "[".repeat(OVERFLOW_DEPTH) }));
-    assert.equal(isPassThrough(response), true);
+    const request = multipartActionRequest({ "0": '["$K1"]', "1_message": "[".repeat(OVERFLOW_DEPTH) });
+    assert.equal(isPassThrough(await proxy(request)), true);
+    assert.equal((await request.formData()).get("0"), '["$K1"]', "proxy must leave the body readable for Next's decoder");
   });
 
   it("leaves malformed JSON to Next instead of rejecting it as too deep", async () => {
