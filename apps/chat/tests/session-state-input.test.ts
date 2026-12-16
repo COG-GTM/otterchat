@@ -40,6 +40,20 @@ describe("parseSessionStateInput (OTTERCHAT-1W)", () => {
     };
     assert.deepEqual(parseSessionStateInput(input), input);
   });
+
+  it("accepts a session without a continuation token or sessionId", () => {
+    const tokenless = { chatId: "chat-1", session: { sessionId: "s-1", streamIndex: 0 } };
+    assert.deepEqual(parseSessionStateInput(tokenless), tokenless);
+
+    const explicitUndefined = {
+      chatId: "chat-1",
+      session: { continuationToken: undefined, sessionId: "s-1", streamIndex: 0 },
+    };
+    assert.deepEqual(parseSessionStateInput(explicitUndefined), explicitUndefined);
+
+    const minimal = { chatId: "chat-1", session: { streamIndex: 0 } };
+    assert.deepEqual(parseSessionStateInput(minimal), minimal);
+  });
 });
 
 describe("saveChatSessionStateAction validates input before touching the DB", () => {
