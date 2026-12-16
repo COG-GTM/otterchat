@@ -83,7 +83,8 @@ export function HomeChatPage() {
 
   const handleSubmit = useCallback(
     async (text: string) => {
-      const message = text.trim();
+      // Postgres text/jsonb columns reject U+0000, so never start a chat with it.
+      const message = text.replaceAll("\u0000", "").trim();
 
       if (!message || submittingRef.current) {
         return;

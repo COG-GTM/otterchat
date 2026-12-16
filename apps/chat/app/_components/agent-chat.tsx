@@ -1067,7 +1067,8 @@ export function AgentChatSession({
 
   const sendMessage = useCallback(
     async (text: string, draftHandlers: DraftHandlers, options?: SendMessageOptions) => {
-      const message = text.trim();
+      // Postgres text/jsonb columns reject U+0000, and eve echoes the prompt into stored events.
+      const message = text.replaceAll("\u0000", "").trim();
       const attachments = options?.attachments ?? [];
 
       if (!message || isTurnBlocked || localPendingUserMessageRef.current) {
