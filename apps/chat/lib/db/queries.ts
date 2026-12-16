@@ -4,7 +4,7 @@ import type { HandleMessageStreamEvent, SessionState } from "eve/client";
 import { isChatTurnSettledEvent } from "@/lib/chat/events";
 import type { ActiveChat, ChatListItem, ChatListPage } from "@/lib/chat/types";
 import { createFallbackTitle, DEFAULT_CHAT_TITLE } from "@/lib/chat/title";
-import { chat, chatEvent } from "@/lib/db/schema";
+import { chat, chatEvent, chatFavorite } from "@/lib/db/schema";
 import { db } from "@/lib/db/client";
 
 const CHAT_HISTORY_PAGE_SIZE = 20;
@@ -38,9 +38,11 @@ export async function listChatsByUser(userId: string): Promise<ChatListItem[]> {
 export async function listChatsPageByUser(
   userId: string,
   cursor?: string | null,
+  options?: { readonly withFavorites?: boolean },
 ): Promise<ChatListPage> {
   const cursorValue = cursor?.trim();
   const parsedCursor = cursorValue ? decodeChatCursor(cursorValue) : null;
+  const favoriteIds = options?.withFavorites ? await listFavoriteChatIds(userId) : null;
   const rows = await db
     .select({
       id: chat.id,
@@ -68,12 +70,71 @@ export async function listChatsPageByUser(
 
   return {
     items: pageRows.map((row) => ({
+      ...(favoriteIds ? { favorited: favoriteIds.has(row.id) } : {}),
       id: row.id,
       title: row.title,
       updatedAt: row.updatedAt.toISOString(),
     })),
     nextCursor: hasMore && last ? encodeChatCursor(last.updatedAt, last.id) : null,
   };
+}
+
+async function listFavoriteChatIds(userId: string) {
+  const rows = await db
+    .select({ chatId: chatFavorite.chatId })
+    .from(chatFavorite)
+    .where(eq(chatFavorite.userId, userId));
+
+  return new Set(rows.map((row) => row.chatId));
+}
+
+export async function listFavoriteChatsByUser(userId: string): Promise<ChatListItem[]> {
+  const rows = await db
+    .select({
+      id: chat.id,
+      title: chat.title,
+      updatedAt: chat.updatedAt,
+    })
+    .from(chatFavorite)
+    .innerJoin(chat, eq(chat.id, chatFavorite.chatId))
+    .where(and(eq(chatFavorite.userId, userId), eq(chat.userId, userId)))
+    .orderBy(desc(chatFavorite.createdAt));
+
+  return rows.map((row) => ({
+    favorited: true,
+    id: row.id,
+    title: row.title,
+    updatedAt: row.updatedAt.toISOString(),
+  }));
+}
+
+export async function setChatFavoriteForUser({
+  chatId,
+  favorited,
+  userId,
+}: {
+  readonly chatId: string;
+  readonly favorited: boolean;
+  readonly userId: string;
+}) {
+  if (!favorited) {
+    await db
+      .delete(chatFavorite)
+      .where(and(eq(chatFavorite.chatId, chatId), eq(chatFavorite.userId, userId)));
+    return;
+  }
+
+  const [owned] = await db
+    .select({ id: chat.id })
+    .from(chat)
+    .where(and(eq(chat.id, chatId), eq(chat.userId, userId)))
+    .limit(1);
+
+  if (!owned) {
+    throw new Error("Chat not found.");
+  }
+
+  await db.insert(chatFavorite).values({ chatId, userId }).onConflictDoNothing();
 }
 
 export async function createChat(
