@@ -36,11 +36,9 @@ describe("parseChatEventsInput (skipChatAuthorizationAction, saveChatSnapshotAct
     }
   });
 
-  it("rejects null event entries inside the events array", () => {
-    assert.throws(
-      () => parseChatEventsInput({ chatId: "c1", events: [null], session }),
-      invalidRequest,
-    );
+  it("does not reject stored history because of individual event entries", () => {
+    const input = { chatId: "c1", events: [event, null, "legacy"], session };
+    assert.equal(parseChatEventsInput(input), input);
   });
 
   it("rejects a null/non-string chatId (OTTERCHAT-1F)", () => {

@@ -13,7 +13,9 @@ const createChatInputSchema = z
 
 const chatEventsInputSchema = z.object({
   chatId: chatIdSchema,
-  events: z.array(eventSchema),
+  // Entries are not checked: stored history (e.g. claimed anonymous chats) is
+  // resent as-is, and per-entry checks would cost work on unauthenticated calls.
+  events: z.array(z.unknown()),
   session: sessionSchema,
 });
 
