@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import type { HandleMessageStreamEvent, SessionState } from "eve/client";
+import { type ClaimAnonChatInput, parseClaimAnonChatInput } from "@/lib/anon-claim";
 import {
   ANON_SESSION_COOKIE_NAME,
   ANON_SESSION_MAX_AGE,
@@ -11,8 +11,6 @@ import {
 import { importChat } from "@/lib/db/queries";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
-
-const CLAIM_MAX_EVENTS = 2_000;
 
 export async function startAnonymousChatAction() {
   const setupStatus = await getSetupStatus();
@@ -51,11 +49,8 @@ export async function startAnonymousChatAction() {
   return { ok: true as const };
 }
 
-export async function claimAnonChatAction(input: {
-  readonly events: readonly HandleMessageStreamEvent[];
-  readonly session: SessionState;
-  readonly title: string;
-}) {
+export async function claimAnonChatAction(rawInput: ClaimAnonChatInput) {
+  const input = parseClaimAnonChatInput(rawInput);
   const setupStatus = await getSetupStatus();
 
   if (setupStatus.storageMode !== "database") {
@@ -66,10 +61,6 @@ export async function claimAnonChatAction(input: {
 
   if (!viewer) {
     throw new Error("Sign in to continue.");
-  }
-
-  if (input.events.length > CLAIM_MAX_EVENTS) {
-    throw new Error("Chat is too large to claim.");
   }
 
   const claimed = await importChat(viewer.id, {
