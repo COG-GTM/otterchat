@@ -124,6 +124,14 @@ describe("isMalformedServerActionPayloadError", () => {
     assert.equal(isMalformedServerActionPayloadError(fn, "action"), false);
   });
 
+  it("still flags JSON decoder errors that quote 'Client Components' from the payload", () => {
+    const quotedPayload = errorWithStack(
+      new SyntaxError(`Unexpected token 'C', "Client Components" is not valid JSON`),
+      ["JSON.parse (<anonymous>)", `tw (${NEXT_RUNTIME}:11:89033)`],
+    );
+    assert.equal(isMalformedServerActionPayloadError(quotedPayload, "action"), true);
+  });
+
   it("does not match Next paths that only appear in the error message", () => {
     const error = errorWithStack(new Error(`failed to load ${NEXT_RUNTIME}`), [
       `n (${APP_CHUNK}:2:1282)`,

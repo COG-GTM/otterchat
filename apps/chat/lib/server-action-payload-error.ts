@@ -9,8 +9,9 @@ const FLIGHT_SERIALIZATION_ERROR = /\b(?:Client|Server) Components?\b/;
 // Errors Next raises on purpose carry a `__NEXT_ERROR_CODE` (e.g. the 413 body
 // size limit, the CSRF origin check) and stay reported as errors; React's
 // decoder errors don't have one. React also throws inside the runtime when an
-// action returns a value it can't serialize; those errors name Client/Server
-// Components and are app bugs.
+// action returns a value it can't serialize; those plain `Error`s name
+// Client/Server Components and are app bugs. (Native TypeError/SyntaxError
+// messages can quote the payload, so they aren't matched on text.)
 export function isMalformedServerActionPayloadError(
   error: unknown,
   routeType: string,
@@ -20,7 +21,7 @@ export function isMalformedServerActionPayloadError(
     !(error instanceof Error) ||
     !error.stack ||
     "__NEXT_ERROR_CODE" in error ||
-    FLIGHT_SERIALIZATION_ERROR.test(error.message)
+    (error.name === "Error" && FLIGHT_SERIALIZATION_ERROR.test(error.message))
   ) {
     return false;
   }
