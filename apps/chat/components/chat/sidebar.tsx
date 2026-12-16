@@ -294,7 +294,7 @@ function ChatSidebarRow({
             "absolute top-1/2 right-7 -translate-y-1/2 rounded-full transition-opacity hover:bg-muted focus-visible:opacity-100",
             favorited
               ? "text-amber-500 opacity-100"
-              : "text-muted-foreground opacity-0 group-hover/session:opacity-100",
+              : "text-muted-foreground opacity-0 group-hover/session:opacity-100 [@media(hover:none)]:opacity-100",
           )}
           onClick={() => onToggleFavorite(!favorited)}
           size="icon-xs"
