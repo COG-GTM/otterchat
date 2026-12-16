@@ -5,9 +5,21 @@ import { NextResponse, type NextRequest } from "next/server";
 // fails to resume the prerendered shell ("Couldn't find all resumable slots by key/index").
 // A 303 turns those POSTs into GETs, so 307 redirects that preserve POST (e.g. to /auth/error)
 // still land; other methods are rejected.
+//
+// Our server actions only take JSON-serializable arguments, which React always encodes as a
+// `text/plain` body. A multipart action body can only come from a hand-crafted request, and React's
+// reply decoder throws on malformed Blob/typed-array references in it (e.g.
+// "e._formData.data.get(...).arrayBuffer is not a function"), so reject it before it gets there.
 export function proxy(request: NextRequest) {
   const { method, headers } = request;
-  if (method === "GET" || method === "HEAD" || headers.has("next-action")) {
+  if (headers.has("next-action")) {
+    if (headers.get("content-type")?.toLowerCase().includes("multipart/form-data")) {
+      return new NextResponse(null, { status: 400 });
+    }
+    return NextResponse.next();
+  }
+
+  if (method === "GET" || method === "HEAD") {
     return NextResponse.next();
   }
 
