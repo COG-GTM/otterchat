@@ -12,10 +12,9 @@ test.describe("router state tree header", () => {
     ["JSON with the wrong shape", encodeURIComponent(JSON.stringify({ children: [] }))],
   ]) {
     test(`RSC request to /chat/<id> with a ${name} router state tree gets 400, not a 500 render`, async ({ request }) => {
-      const response = await request.get(CHAT_PATH, {
-        headers: { RSC: "1", "Next-Router-State-Tree": stateTree },
-        maxRedirects: 0,
-      });
+      // Redirects are followed, so a request the proxy lets through reaches the renderer with a matching `_rsc`
+      // cache key; on the broken code that is the 500 from OTTERCHAT-X.
+      const response = await request.get(CHAT_PATH, { headers: { RSC: "1", "Next-Router-State-Tree": stateTree } });
       expect(response.status()).toBe(400);
     });
   }
