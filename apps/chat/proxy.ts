@@ -34,7 +34,8 @@ async function isDecodableActionBody(request: NextRequest) {
   }
 
   try {
-    JSON.parse(await request.text());
+    // Next decodes with Buffer#toString, which keeps a leading BOM that JSON.parse rejects.
+    JSON.parse(new TextDecoder("utf-8", { ignoreBOM: true }).decode(await request.arrayBuffer()));
     return true;
   } catch {
     return false;

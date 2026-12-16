@@ -48,6 +48,11 @@ describe("proxy server-action bodies", () => {
     assert.equal(isPassThrough(response), true);
   });
 
+  it("rejects JSON with a UTF-8 BOM, which Next's decoder can't parse", async () => {
+    const response = await proxy(actionRequest('\uFEFF[{"title":"hi"}]', "text/plain;charset=UTF-8"));
+    assert.equal(response.status, 400);
+  });
+
   it("passes multipart server-action bodies through without parsing them as JSON", async () => {
     const form = new FormData();
     form.append("0", '["$K1"]');
