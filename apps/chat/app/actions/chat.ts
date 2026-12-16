@@ -12,6 +12,7 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
+import { assertJsonPayload } from "@/lib/chat/json-payload";
 import { assertChatMessageLength } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
@@ -33,6 +34,8 @@ export async function saveChatSnapshotAction(input: {
   readonly events: readonly HandleMessageStreamEvent[];
   readonly session: SessionState;
 }) {
+  assertJsonPayload(input.events, "chat events");
+  assertJsonPayload(input.session, "chat session");
   const viewer = await requireViewer();
 
   await saveChatSnapshot({
@@ -76,6 +79,8 @@ export async function skipChatAuthorizationAction(input: {
   readonly events: readonly HandleMessageStreamEvent[];
   readonly session: SessionState;
 }) {
+  assertJsonPayload(input.events, "chat events");
+  assertJsonPayload(input.session, "chat session");
   const viewer = await requireViewer();
 
   return skipChatAuthorization({
@@ -91,6 +96,7 @@ export async function appendChatEventAction(input: {
   readonly event: HandleMessageStreamEvent;
   readonly eventIndex: number;
 }) {
+  assertJsonPayload(input.event, "chat event");
   const viewer = await requireViewer();
 
   await appendChatEvent({
@@ -107,6 +113,7 @@ export async function saveChatSessionStateAction(input: {
   readonly chatId: string;
   readonly session: SessionState;
 }) {
+  assertJsonPayload(input.session, "chat session");
   const viewer = await requireViewer();
 
   await saveChatSessionState({
