@@ -11,11 +11,3 @@ export function getChatMessageLengthError(message: string) {
 
   return `Messages must be ${MAX_CHAT_MESSAGE_CHARS.toLocaleString()} characters or fewer.`;
 }
-
-export function assertChatMessageLength(message: string) {
-  const error = getChatMessageLengthError(message);
-
-  if (error) {
-    throw new Error(error);
-  }
-}
