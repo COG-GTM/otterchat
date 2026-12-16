@@ -32,9 +32,12 @@ async function assertRejected(body: string) {
   assert.equal(isForwardedToNext(response), false, `expected body ${body} not to reach Next's action handler`);
 }
 
-async function assertForwarded(request: NextRequestType, label: string) {
+async function assertForwarded(request: NextRequestType, label: string, expectedBody?: string) {
   const response = await proxy(request);
   assert.equal(isForwardedToNext(response), true, `expected ${label} to be forwarded to Next`);
+  if (expectedBody !== undefined) {
+    assert.equal(await request.text(), expectedBody, `expected ${label} to stay readable for Next`);
+  }
 }
 
 describe("proxy: non-multipart server action bodies must decode to an argument array (OTTERCHAT-1A)", () => {
@@ -61,13 +64,13 @@ describe("proxy: non-multipart server action bodies must decode to an argument a
 
   it("forwards non-multipart server action bodies that are top-level JSON arrays ([] and [{...}])", async () => {
     for (const body of ["[]", '["hi"]', '[{"chatId":"abc","favorite":true}]', ' ["$K1"] ']) {
-      await assertForwarded(serverActionPost(body), `array body ${body}`);
+      await assertForwarded(serverActionPost(body), `array body ${body}`, body);
     }
   });
 
   it("forwards bodies over Next's 1 MB server action limit unparsed, leaving them to Next's own body size check", async () => {
     const oversizedPrimitive = `"${"a".repeat(1024 * 1024)}"`;
-    await assertForwarded(serverActionPost(oversizedPrimitive), "oversized body");
+    await assertForwarded(serverActionPost(oversizedPrimitive), "oversized body", oversizedPrimitive);
   });
 
   it("forwards multipart server action POSTs without inspecting the body", async () => {
