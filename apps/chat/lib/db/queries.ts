@@ -243,7 +243,7 @@ export async function markChatPendingMessage({
     });
 
   if (!row) {
-    throw new Error("Chat not found.");
+    return null;
   }
 
   return {
@@ -291,7 +291,7 @@ export async function skipChatAuthorization({
     .limit(1);
 
   if (!ownedChat) {
-    throw new Error("Chat not found.");
+    return null;
   }
 
   const [lastEvent] = await db
@@ -333,7 +333,7 @@ export async function skipChatAuthorization({
     });
 
   if (!row) {
-    throw new Error("Chat not found.");
+    return null;
   }
 
   return {
@@ -382,7 +382,7 @@ export async function appendChatEvent({
     .limit(1);
 
   if (!ownedChat) {
-    throw new Error("Chat not found.");
+    return null;
   }
 
   await db
@@ -397,6 +397,8 @@ export async function appendChatEvent({
       set: { event },
       target: [chatEvent.chatId, chatEvent.eventIndex],
     });
+
+  return true;
 }
 
 export async function saveChatSnapshot({
@@ -417,7 +419,7 @@ export async function saveChatSnapshot({
     .limit(1);
 
   if (!ownedChat) {
-    throw new Error("Chat not found.");
+    return null;
   }
 
   if (events.length > 0) {
@@ -450,6 +452,8 @@ export async function saveChatSnapshot({
       updatedAt: new Date(),
     })
     .where(and(eq(chat.id, chatId), eq(chat.userId, userId)));
+
+  return true;
 }
 
 export async function deleteChatForUser(chatId: string, userId: string) {

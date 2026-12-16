@@ -12,6 +12,7 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
+import { CHAT_NOT_FOUND_RESULT } from "@/lib/chat/chat-access";
 import { assertChatMessageLength } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
@@ -35,14 +36,18 @@ export async function saveChatSnapshotAction(input: {
 }) {
   const viewer = await requireViewer();
 
-  await saveChatSnapshot({
+  const saved = await saveChatSnapshot({
     chatId: input.chatId,
     events: input.events,
     session: input.session,
     userId: viewer.id,
   });
 
-  return { ok: true };
+  if (!saved) {
+    return CHAT_NOT_FOUND_RESULT;
+  }
+
+  return { ok: true as const };
 }
 
 export async function markChatPendingMessageAction(input: {
@@ -53,11 +58,13 @@ export async function markChatPendingMessageAction(input: {
 
   assertChatMessageLength(input.message);
 
-  return markChatPendingMessage({
+  const updated = await markChatPendingMessage({
     chatId: input.chatId,
     message: input.message,
     userId: viewer.id,
   });
+
+  return updated ?? CHAT_NOT_FOUND_RESULT;
 }
 
 export async function clearChatPendingMessageAction(chatId: string) {
@@ -78,12 +85,14 @@ export async function skipChatAuthorizationAction(input: {
 }) {
   const viewer = await requireViewer();
 
-  return skipChatAuthorization({
+  const result = await skipChatAuthorization({
     chatId: input.chatId,
     events: input.events,
     session: input.session,
     userId: viewer.id,
   });
+
+  return result ?? CHAT_NOT_FOUND_RESULT;
 }
 
 export async function appendChatEventAction(input: {
@@ -93,14 +102,18 @@ export async function appendChatEventAction(input: {
 }) {
   const viewer = await requireViewer();
 
-  await appendChatEvent({
+  const appended = await appendChatEvent({
     chatId: input.chatId,
     event: input.event,
     eventIndex: input.eventIndex,
     userId: viewer.id,
   });
 
-  return { ok: true };
+  if (!appended) {
+    return CHAT_NOT_FOUND_RESULT;
+  }
+
+  return { ok: true as const };
 }
 
 export async function saveChatSessionStateAction(input: {

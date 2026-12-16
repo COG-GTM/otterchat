@@ -11,6 +11,7 @@ import {
   saveChatSnapshotAction,
   skipChatAuthorizationAction,
 } from "@/app/actions/chat";
+import { unwrapChatResult } from "@/lib/chat/chat-access";
 import {
   appendLocalChatEvent,
   clearLocalChatPendingMessage,
@@ -71,7 +72,7 @@ export async function markClientChatPendingMessage(
 ) {
   return storageMode === "browser"
     ? markLocalChatPendingMessage(input.chatId, input.message)
-    : markChatPendingMessageAction(input);
+    : unwrapChatResult(await markChatPendingMessageAction(input));
 }
 
 export async function clearClientChatPendingMessage(
@@ -99,7 +100,7 @@ export async function appendClientChatEvent(
     return;
   }
 
-  await appendChatEventAction(input);
+  unwrapChatResult(await appendChatEventAction(input));
 }
 
 export async function saveClientChatSession(
@@ -127,7 +128,7 @@ export async function saveClientChatSnapshot(
     return;
   }
 
-  await saveChatSnapshotAction(input);
+  unwrapChatResult(await saveChatSnapshotAction(input));
 }
 
 export async function skipClientChatAuthorization(
@@ -140,5 +141,5 @@ export async function skipClientChatAuthorization(
 ) {
   return storageMode === "browser"
     ? skipLocalChatAuthorization(input)
-    : skipChatAuthorizationAction(input);
+    : unwrapChatResult(await skipChatAuthorizationAction(input));
 }
