@@ -8,6 +8,7 @@ import {
   createAnonSessionToken,
   verifyAnonSessionToken,
 } from "@/lib/anon-session";
+import { actionInputSchemas, parseActionInput } from "@/lib/chat/action-input";
 import { importChat } from "@/lib/db/queries";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
@@ -51,7 +52,7 @@ export async function startAnonymousChatAction() {
   return { ok: true as const };
 }
 
-export async function claimAnonChatAction(input: {
+export async function claimAnonChatAction(rawInput: {
   readonly events: readonly HandleMessageStreamEvent[];
   readonly session: SessionState;
   readonly title: string;
@@ -67,6 +68,8 @@ export async function claimAnonChatAction(input: {
   if (!viewer) {
     throw new Error("Sign in to continue.");
   }
+
+  const input = parseActionInput(actionInputSchemas.claimAnonChat, rawInput);
 
   if (input.events.length > CLAIM_MAX_EVENTS) {
     throw new Error("Chat is too large to claim.");
