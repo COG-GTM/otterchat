@@ -106,6 +106,16 @@ describe("isMalformedServerActionPayloadError", () => {
     assert.equal(isMalformedServerActionPayloadError(originRejected, "action"), false);
   });
 
+  it("flags server references to reserved module ids that React can't resolve", () => {
+    const reservedId = errorWithStack(
+      new Error(
+        'Could not find the module "then" in the React Server Manifest. This is probably a bug in the React Server Components bundler.',
+      ),
+      [`e7 (${NEXT_RUNTIME}:11:84409)`, `tv (${NEXT_RUNTIME}:11:88029)`, `tx (${NEXT_RUNTIME}:11:94552)`],
+    );
+    assert.equal(isMalformedServerActionPayloadError(reservedId, "action"), true);
+  });
+
   it("keeps unserializable action results (app bugs) as errors", () => {
     // Stacks captured from `next start` for actions returning a class instance and a function.
     const classInstance = errorWithStack(
