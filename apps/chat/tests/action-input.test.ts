@@ -74,6 +74,19 @@ describe("chat server action input", () => {
     }
   });
 
+  it("checks objects shared between list items once", () => {
+    let shared: Record<string, unknown> = { text: "leaf" };
+    for (let depth = 0; depth < 64; depth += 1) {
+      shared = { left: shared, right: shared };
+    }
+    const events = Array.from({ length: 10_000 }, () => ({ shared }));
+    assert.equal(parseJsonObjectList(events, "events").length, 10_000);
+    assert.throws(
+      () => parseJsonObjectList([{ shared }, { text: "a\u0000" }], "events"),
+      invalid("Invalid events."),
+    );
+  });
+
   it("rejects a null or non-object request body", () => {
     for (const value of [null, undefined, "x", 1, []]) {
       assert.throws(() => parseActionInput(value), invalid("Invalid request."));

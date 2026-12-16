@@ -77,12 +77,17 @@ export function parseJsonObject<T>(value: unknown, label: string): T {
   return value as T;
 }
 
+// The whole list is walked once, so objects shared between items are checked once.
 export function parseJsonObjectList<T>(value: unknown, label: string): T[] {
-  if (!Array.isArray(value)) {
+  if (
+    !Array.isArray(value) ||
+    !value.every((item) => typeof item === "object" && item !== null && !Array.isArray(item)) ||
+    !isStorableJson(value)
+  ) {
     throw new InvalidChatActionInputError(`Invalid ${label}.`);
   }
 
-  return value.map((item) => parseJsonObject<T>(item, label));
+  return value as T[];
 }
 
 // chat_event.event_index is a Postgres integer column.
