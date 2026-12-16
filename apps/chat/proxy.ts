@@ -5,8 +5,15 @@ import { NextResponse, type NextRequest } from "next/server";
 // fails to resume the prerendered shell ("Couldn't find all resumable slots by key/index").
 // A 303 turns those POSTs into GETs, so 307 redirects that preserve POST (e.g. to /auth/error)
 // still land; other methods are rejected.
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { method, headers } = request;
+  if (method === "POST" && headers.has("next-action") && !(await isDecodableActionBody(request))) {
+    return new NextResponse("Malformed server action request.", {
+      status: 400,
+      headers: { "Content-Type": "text/plain" },
+    });
+  }
+
   if (method === "GET" || method === "HEAD" || headers.has("next-action")) {
     return NextResponse.next();
   }
@@ -16,6 +23,21 @@ export function proxy(request: NextRequest) {
   }
 
   return new NextResponse(null, { status: 405, headers: { Allow: "GET, HEAD, POST" } });
+}
+
+// Next decodes non-multipart server-action bodies with JSON.parse and answers anything else
+// (e.g. a scripted POST with a junk body) with an unhandled 500 SyntaxError.
+async function isDecodableActionBody(request: NextRequest) {
+  if (request.headers.get("content-type")?.startsWith("multipart/form-data")) {
+    return true;
+  }
+
+  try {
+    JSON.parse(await request.text());
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export const config = {
