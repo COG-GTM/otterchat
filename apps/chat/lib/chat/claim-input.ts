@@ -18,14 +18,17 @@ export type ClaimAnonChatInput = {
 };
 
 export function parseClaimAnonChatInput(input: unknown): ClaimAnonChatInput {
+  const events = (input as { readonly events?: unknown } | null)?.events;
+
+  // Check the cap before parsing so oversized payloads aren't walked entry by entry.
+  if (Array.isArray(events) && events.length > CLAIM_MAX_EVENTS) {
+    throw new Error("Chat is too large to claim.");
+  }
+
   const result = claimAnonChatInputSchema.safeParse(input);
 
   if (!result.success) {
     throw new Error("Invalid chat payload.");
-  }
-
-  if (result.data.events.length > CLAIM_MAX_EVENTS) {
-    throw new Error("Chat is too large to claim.");
   }
 
   return result.data as unknown as ClaimAnonChatInput;

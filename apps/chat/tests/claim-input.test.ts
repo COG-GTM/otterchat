@@ -58,6 +58,10 @@ describe("parseClaimAnonChatInput", () => {
     assert.throws(() => parseClaimAnonChatInput({ ...validInput, events }), {
       message: "Chat is too large to claim.",
     });
+    assert.throws(
+      () => parseClaimAnonChatInput({ ...validInput, events: [...events, null] }),
+      { message: "Chat is too large to claim." },
+    );
     const atLimit = events.slice(0, CLAIM_MAX_EVENTS);
     assert.equal(parseClaimAnonChatInput({ ...validInput, events: atLimit }).events.length, CLAIM_MAX_EVENTS);
   });
