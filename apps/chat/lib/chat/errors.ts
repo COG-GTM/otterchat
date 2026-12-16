@@ -32,7 +32,7 @@ export function dropExpectedChatErrors(
   const requestPath = event.contexts?.nextjs?.request_path;
   reportDropped?.({
     transaction: event.transaction,
-    requestPath: typeof requestPath === "string" ? requestPath : undefined,
+    requestPath: typeof requestPath === "string" ? requestPath.split("?")[0] : undefined,
   });
   return null;
 }

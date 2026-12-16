@@ -56,7 +56,7 @@ describe("dropExpectedChatErrors", () => {
     const event: ErrorEvent = {
       ...errorEvent(CHAT_NOT_FOUND_ERROR_NAME, "Chat not found."),
       transaction: "POST /chat/[id]",
-      contexts: { nextjs: { request_path: "/chat/7281464c-37cb-42df-8325-bd35c528d964" } },
+      contexts: { nextjs: { request_path: "/chat/7281464c-37cb-42df-8325-bd35c528d964?ref=abc" } },
     };
     const reported: unknown[] = [];
     assert.equal(dropExpectedChatErrors(event, {}, (attributes) => reported.push(attributes)), null);
