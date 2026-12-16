@@ -1,12 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+// React's server-action decoder revives the JSON model recursively, so a deeply nested body
+// overflows the stack with an unhandled 500 ("Maximum call stack size exceeded") before any
+// action runs. It survives ~1000 levels; real otterchat action payloads stay far below this.
+const MAX_ACTION_BODY_DEPTH = 256;
+
 // Page routes only render for GET/HEAD and server-action POSTs (sent with a `Next-Action` header).
 // Any other POST (e.g. scanners) would reach the PPR renderer as a no-JS form action, and on Vercel
 // fails to resume the prerendered shell ("Couldn't find all resumable slots by key/index").
 // A 303 turns those POSTs into GETs, so 307 redirects that preserve POST (e.g. to /auth/error)
 // still land; other methods are rejected.
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { method, headers } = request;
+  if (method === "POST" && headers.has("next-action") && (await isTooDeeplyNested(request))) {
+    return new NextResponse("Server action payload is nested too deeply.", {
+      status: 400,
+      headers: { "Content-Type": "text/plain" },
+    });
+  }
+
   if (method === "GET" || method === "HEAD" || headers.has("next-action")) {
     return NextResponse.next();
   }
@@ -16,6 +28,47 @@ export function proxy(request: NextRequest) {
   }
 
   return new NextResponse(null, { status: 405, headers: { Allow: "GET, HEAD, POST" } });
+}
+
+// Fetch actions send the JSON model as the body, or as multipart fields named by hex part id
+// ("0" is the root); other multipart fields carry raw FormData values that are never parsed.
+async function isTooDeeplyNested(request: NextRequest) {
+  if (request.headers.get("content-type")?.startsWith("multipart/form-data")) {
+    let form: FormData;
+    try {
+      form = await request.clone().formData();
+    } catch {
+      return false;
+    }
+    for (const [name, value] of form) {
+      if (/^[0-9a-f]+$/.test(name) && typeof value === "string" && jsonDepthExceeds(value, MAX_ACTION_BODY_DEPTH)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  return jsonDepthExceeds(await request.clone().text(), MAX_ACTION_BODY_DEPTH);
+}
+
+// Iterative scan for bracket depth outside JSON strings; malformed JSON is left to Next.
+function jsonDepthExceeds(text: string, limit: number) {
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (inString) {
+      if (char === "\\") i++;
+      else if (char === '"') inString = false;
+    } else if (char === '"') {
+      inString = true;
+    } else if (char === "[" || char === "{") {
+      if (++depth > limit) return true;
+    } else if (char === "]" || char === "}") {
+      depth--;
+    }
+  }
+  return false;
 }
 
 export const config = {
