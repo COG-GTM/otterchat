@@ -1,5 +1,6 @@
 "use client";
 
+import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import { CheckIcon, MenuIcon, PanelLeftIcon, UploadIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -47,6 +48,12 @@ import {
 } from "@/lib/chat/persistence-client";
 import type { ChatListItem, SetupStatus, Viewer } from "@/lib/chat/types";
 import { cn } from "@/lib/utils";
+
+// Native side: mobile/android/.../DrawerBackButtonPlugin.java (Android only).
+const DrawerBackButton = registerPlugin<{
+  addListener(eventName: "backButton", listener: () => void): Promise<PluginListenerHandle>;
+  setEnabled(options: { readonly enabled: boolean }): Promise<void>;
+}>("DrawerBackButton");
 
 export function AgentChatShell({
   children,
@@ -160,6 +167,35 @@ export function AgentChatShell({
       setActiveChatId(chatId);
     }
   }, []);
+
+  useEffect(() => {
+    if (!favoritesEnabled || !mobileSidebarOpen) {
+      return;
+    }
+
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) {
+        setMobileSidebarOpen(false);
+      }
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+
+    if (desktop.matches || !Capacitor.isPluginAvailable("DrawerBackButton")) {
+      return () => desktop.removeEventListener("change", closeOnDesktop);
+    }
+
+    const listener = DrawerBackButton.addListener("backButton", () => {
+      setMobileSidebarOpen(false);
+    });
+    void DrawerBackButton.setEnabled({ enabled: true });
+
+    return () => {
+      desktop.removeEventListener("change", closeOnDesktop);
+      void DrawerBackButton.setEnabled({ enabled: false });
+      void listener.then((handle) => handle.remove());
+    };
+  }, [favoritesEnabled, mobileSidebarOpen]);
 
   const handleDeleteChat = useCallback(
     async (chatId: string) => {
