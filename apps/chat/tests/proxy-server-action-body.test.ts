@@ -65,6 +65,11 @@ describe("proxy: server action request bodies (OTTERCHAT-16)", () => {
     assert.match(request.headers.get("content-type") ?? "", /^multipart\/form-data/);
     assert.equal(isForwarded(await proxy(request)), true);
   });
+
+  it("forwards urlencoded server action POSTs, which Next answers with 404 without parsing the body", async () => {
+    const response = await proxy(serverActionPost("malformed", "application/x-www-form-urlencoded"));
+    assert.equal(isForwarded(response), true);
+  });
 });
 
 describe("proxy: existing method handling", () => {

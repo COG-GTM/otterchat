@@ -29,9 +29,14 @@ export async function proxy(request: NextRequest) {
 }
 
 // Non-multipart server-action bodies are React `encodeReply` strings, which are always JSON.
-// Next's action handler `JSON.parse`s them and 500s on anything else (OTTERCHAT-16).
+// Next's action handler `JSON.parse`s them and 500s on anything else (OTTERCHAT-16). It 404s
+// urlencoded actions without reading the body, so those are left to Next too.
 async function isDecodableServerActionBody(request: NextRequest) {
-  if (request.headers.get("content-type")?.startsWith("multipart/form-data")) {
+  const contentType = request.headers.get("content-type");
+  if (
+    contentType?.startsWith("multipart/form-data") ||
+    contentType === "application/x-www-form-urlencoded"
+  ) {
     return true;
   }
   try {
