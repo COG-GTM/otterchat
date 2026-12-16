@@ -5,14 +5,21 @@ export const INVALID_CHAT_PAYLOAD = "Invalid chat payload.";
 type JsonObject = Record<string, unknown>;
 
 // Server actions decode React Flight replies, which can carry circular references, shared
-// references that expand exponentially when serialized, and values JSON.stringify rejects;
-// drizzle jsonb columns would throw or stall on them mid-write.
-const MAX_JSON_NODES = 200_000;
+// references that expand far beyond the request size, and values JSON.stringify rejects;
+// drizzle jsonb columns would throw or stall on them mid-write. The size cap is approximate
+// serialized JSON length: 8x Next's default 1MB action body limit, so legitimate payloads fit.
+const MAX_JSON_SIZE = 8 * 1024 * 1024;
 
-type WalkState = { ancestors: Set<object>; remainingNodes: number };
+type WalkState = { ancestors: Set<object>; remainingSize: number };
 
 function isJsonSerializable(value: unknown, state: WalkState): boolean {
   if (typeof value === "bigint" || typeof value === "symbol" || typeof value === "function") {
+    return false;
+  }
+
+  state.remainingSize -= typeof value === "string" ? value.length + 2 : 2;
+
+  if (state.remainingSize < 0) {
     return false;
   }
 
@@ -20,15 +27,17 @@ function isJsonSerializable(value: unknown, state: WalkState): boolean {
     return true;
   }
 
-  state.remainingNodes -= 1;
-
-  if (state.remainingNodes < 0 || state.ancestors.has(value)) {
+  if (state.ancestors.has(value)) {
     return false;
   }
 
   state.ancestors.add(value);
-  const children = Array.isArray(value) ? value : Object.values(value);
-  const serializable = children.every((child) => isJsonSerializable(child, state));
+  const serializable = Array.isArray(value)
+    ? value.every((child) => isJsonSerializable(child, state))
+    : Object.entries(value).every(([key, child]) => {
+        state.remainingSize -= key.length + 3;
+        return isJsonSerializable(child, state);
+      });
   state.ancestors.delete(value);
 
   return serializable;
@@ -105,7 +114,7 @@ export function parseAppendChatEventInput(value: unknown) {
 
   return {
     chatId: parseChatId(input.chatId),
-    event: readJsonObject(input.event, { ancestors: new Set(), remainingNodes: MAX_JSON_NODES }) as unknown as HandleMessageStreamEvent,
+    event: readJsonObject(input.event, { ancestors: new Set(), remainingSize: MAX_JSON_SIZE }) as unknown as HandleMessageStreamEvent,
     eventIndex,
   };
 }
@@ -115,13 +124,13 @@ export function parseChatSessionInput(value: unknown) {
 
   return {
     chatId: parseChatId(input.chatId),
-    session: readJsonObject(input.session, { ancestors: new Set(), remainingNodes: MAX_JSON_NODES }) as unknown as SessionState,
+    session: readJsonObject(input.session, { ancestors: new Set(), remainingSize: MAX_JSON_SIZE }) as unknown as SessionState,
   };
 }
 
 export function parseChatSnapshotInput(value: unknown) {
   const input = readInput(value);
-  const state: WalkState = { ancestors: new Set(), remainingNodes: MAX_JSON_NODES };
+  const state: WalkState = { ancestors: new Set(), remainingSize: MAX_JSON_SIZE };
 
   return {
     chatId: parseChatId(input.chatId),

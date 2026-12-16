@@ -70,15 +70,31 @@ describe("chat server action input validation", () => {
     assert.ok(performance.now() - startedAt < 2000);
   });
 
-  it("shares the expansion budget across every event in a snapshot", () => {
+  it("shares the size budget across every event in a snapshot", () => {
     let node: unknown = { leaf: true };
     for (let depth = 0; depth < 16; depth += 1) {
       node = [node, node];
     }
 
-    const events = Array.from({ length: 8 }, () => ({ node }));
+    const events = Array.from({ length: 12 }, () => ({ node }));
     assert.throws(() => parseChatSnapshotInput({ chatId, events, session }), invalid);
     assert.doesNotThrow(() => parseChatSnapshotInput({ chatId, events: events.slice(0, 1), session }));
+  });
+
+  it("rejects a shared long string that expands past the size budget", () => {
+    const chunk = { text: "x".repeat(100_000) };
+    const event = { items: Array.from({ length: 100 }, () => chunk) };
+
+    assert.throws(() => parseAppendChatEventInput({ chatId, event, eventIndex: 0 }), invalid);
+  });
+
+  it("accepts long acyclic histories with many small events", () => {
+    const events = Array.from({ length: 150_000 }, (_, index) => ({
+      type: "text-delta",
+      part: { index },
+    }));
+
+    assert.doesNotThrow(() => parseChatSnapshotInput({ chatId, events, session }));
   });
 
   it("accepts well-formed payloads, including shared (non-circular) references", () => {
