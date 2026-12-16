@@ -13,6 +13,7 @@ import {
   skipChatAuthorization,
 } from "@/lib/db/queries";
 import { assertChatMessageLength } from "@/lib/chat/limits";
+import { type ChatSnapshotInput, parseChatSnapshotInput } from "@/lib/chat/snapshot-input";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
 
@@ -28,17 +29,14 @@ export async function createChatAction(input?: { readonly pendingUserMessage?: s
   });
 }
 
-export async function saveChatSnapshotAction(input: {
-  readonly chatId: string;
-  readonly events: readonly HandleMessageStreamEvent[];
-  readonly session: SessionState;
-}) {
+export async function saveChatSnapshotAction(input: ChatSnapshotInput) {
   const viewer = await requireViewer();
+  const { chatId, events, session } = parseChatSnapshotInput(input);
 
   await saveChatSnapshot({
-    chatId: input.chatId,
-    events: input.events,
-    session: input.session,
+    chatId,
+    events,
+    session,
     userId: viewer.id,
   });
 
@@ -71,17 +69,14 @@ export async function clearChatPendingMessageAction(chatId: string) {
   return { ok: true };
 }
 
-export async function skipChatAuthorizationAction(input: {
-  readonly chatId: string;
-  readonly events: readonly HandleMessageStreamEvent[];
-  readonly session: SessionState;
-}) {
+export async function skipChatAuthorizationAction(input: ChatSnapshotInput) {
   const viewer = await requireViewer();
+  const { chatId, events, session } = parseChatSnapshotInput(input);
 
   return skipChatAuthorization({
-    chatId: input.chatId,
-    events: input.events,
-    session: input.session,
+    chatId,
+    events,
+    session,
     userId: viewer.id,
   });
 }
