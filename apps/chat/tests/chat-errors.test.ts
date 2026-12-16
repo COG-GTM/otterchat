@@ -28,7 +28,8 @@ describe("ChatNotFoundError", () => {
 
 describe("dropExpectedChatErrors", () => {
   it("drops the event when a server action throws ChatNotFoundError (OTTERCHAT-Z)", () => {
-    const event = errorEvent(CHAT_NOT_FOUND_ERROR_NAME, "Chat not found.");
+    // Serialized type differs so only the originalException check can match.
+    const event = errorEvent("Error", "Chat not found.");
     assert.equal(
       dropExpectedChatErrors(event, { originalException: new ChatNotFoundError() }),
       null,
