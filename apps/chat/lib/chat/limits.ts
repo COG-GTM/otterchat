@@ -24,3 +24,12 @@ export function assertChatMessageLength(message: unknown): asserts message is st
     throw new Error(error);
   }
 }
+
+export function assertOptionalChatMessage(message: unknown): string | undefined {
+  if (message === undefined || message === null) {
+    return undefined;
+  }
+
+  assertChatMessageLength(message);
+  return message;
+}

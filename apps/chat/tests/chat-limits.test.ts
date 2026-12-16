@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   assertChatMessageLength,
+  assertOptionalChatMessage,
   getChatMessageLengthError,
   INVALID_CHAT_MESSAGE_ERROR,
   MAX_CHAT_MESSAGE_CHARS,
@@ -36,6 +37,29 @@ describe("assertChatMessageLength", () => {
   for (const value of [0, false, null, undefined, Number.NaN]) {
     it(`rejects falsy non-string ${String(value)} with a clear error, not a TypeError`, () => {
       assert.throws(() => assertChatMessageLength(value), {
+        name: "Error",
+        message: INVALID_CHAT_MESSAGE_ERROR,
+      });
+    });
+  }
+});
+
+// createChatAction validates pendingUserMessage through assertOptionalChatMessage.
+describe("assertOptionalChatMessage", () => {
+  it("treats a missing message as no pending message", () => {
+    assert.equal(assertOptionalChatMessage(undefined), undefined);
+    assert.equal(assertOptionalChatMessage(null), undefined);
+  });
+
+  it("returns string messages, including empty ones", () => {
+    assert.equal(assertOptionalChatMessage("hello otter"), "hello otter");
+    assert.equal(assertOptionalChatMessage(""), "");
+  });
+
+  // OTTERCHAT-1D: falsy non-strings used to skip validation and throw `b?.trim is not a function` in createChat.
+  for (const value of [0, false, Number.NaN, 42, ["hi"], { text: "hi" }]) {
+    it(`rejects non-string ${JSON.stringify(value)} instead of passing it to createChat`, () => {
+      assert.throws(() => assertOptionalChatMessage(value), {
         name: "Error",
         message: INVALID_CHAT_MESSAGE_ERROR,
       });
