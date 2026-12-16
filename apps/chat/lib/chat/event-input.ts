@@ -4,7 +4,7 @@ import { z } from "zod";
 const appendChatEventInputSchema = z.object({
   chatId: z.string().min(1),
   event: z.looseObject({ type: z.string().min(1) }),
-  eventIndex: z.number().int().nonnegative(),
+  eventIndex: z.number().int().nonnegative().max(2_147_483_647),
 });
 
 export type AppendChatEventInput = {

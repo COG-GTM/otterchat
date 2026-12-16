@@ -23,6 +23,14 @@ describe("parseAppendChatEventInput", () => {
     );
   });
 
+  it("accepts the largest index the int4 column can store", () => {
+    assert.equal(
+      parseAppendChatEventInput({ chatId: "chat-1", event: validEvent, eventIndex: 2_147_483_647 })
+        .eventIndex,
+      2_147_483_647,
+    );
+  });
+
   it("rejects a missing event instead of building an empty upsert SET (OTTERCHAT-1G)", () => {
     assert.throws(
       () => parseAppendChatEventInput({ chatId: "chat-1", eventIndex: 0 }),
@@ -42,8 +50,8 @@ describe("parseAppendChatEventInput", () => {
     );
   });
 
-  it("rejects negative, fractional and non-numeric event indexes", () => {
-    for (const eventIndex of [-1, 1.5, "2", Number.POSITIVE_INFINITY]) {
+  it("rejects negative, fractional, non-numeric and out-of-range event indexes", () => {
+    for (const eventIndex of [-1, 1.5, "2", Number.POSITIVE_INFINITY, 2_147_483_648]) {
       assert.throws(
         () => parseAppendChatEventInput({ chatId: "chat-1", event: validEvent, eventIndex }),
         /Invalid chat event\./,
