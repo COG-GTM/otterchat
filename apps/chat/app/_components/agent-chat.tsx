@@ -33,6 +33,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { toEveFileParts, type ChatAttachment } from "@/lib/chat/attachments";
 import { isChatTurnSettledEvent } from "@/lib/chat/events";
 import { getChatMessageLengthError } from "@/lib/chat/limits";
+import { normalizeUserMessageText } from "@/lib/chat/message-text";
 import {
   appendClientChatEvent,
   clearClientChatPendingMessage,
@@ -1067,7 +1068,7 @@ export function AgentChatSession({
 
   const sendMessage = useCallback(
     async (text: string, draftHandlers: DraftHandlers, options?: SendMessageOptions) => {
-      const message = text.trim();
+      const message = normalizeUserMessageText(text);
       const attachments = options?.attachments ?? [];
 
       if (!message || isTurnBlocked || localPendingUserMessageRef.current) {

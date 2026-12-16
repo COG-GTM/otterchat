@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, lt, or, sql } from "drizzle-orm";
 import type { HandleMessageStreamEvent, SessionState } from "eve/client";
 import { isChatTurnSettledEvent } from "@/lib/chat/events";
+import { normalizeUserMessageText } from "@/lib/chat/message-text";
 import type { ActiveChat, ChatListItem, ChatListPage } from "@/lib/chat/types";
 import { createFallbackTitle, DEFAULT_CHAT_TITLE } from "@/lib/chat/title";
 import { chat, chatEvent } from "@/lib/db/schema";
@@ -84,7 +85,7 @@ export async function createChat(
     readonly pendingUserMessage?: string;
   } = {},
 ) {
-  const pendingMessage = pendingUserMessage?.trim();
+  const pendingMessage = normalizeUserMessageText(pendingUserMessage);
   const pendingMessageCreatedAt = pendingMessage ? new Date() : null;
   const [row] = await db
     .insert(chat)
@@ -215,7 +216,7 @@ export async function markChatPendingMessage({
   readonly message: string;
   readonly userId: string;
 }) {
-  const pendingMessage = message.trim();
+  const pendingMessage = normalizeUserMessageText(message);
 
   if (!pendingMessage) {
     throw new Error("Message cannot be empty.");

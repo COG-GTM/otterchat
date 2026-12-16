@@ -16,6 +16,7 @@ import { useModelSelection } from "@/lib/chat/use-model-selection";
 import MarqueePromptsDemo from "@/components/shadcn-space/marquee/marquee-02";
 import { ANON_LIMIT_REACHED_REASON } from "@/lib/chat/anon-client";
 import { getChatMessageLengthError } from "@/lib/chat/limits";
+import { normalizeUserMessageText } from "@/lib/chat/message-text";
 import {
   createProvisionalChatId,
   writePendingChatMessage,
@@ -83,7 +84,7 @@ export function HomeChatPage() {
 
   const handleSubmit = useCallback(
     async (text: string) => {
-      const message = text.trim();
+      const message = normalizeUserMessageText(text);
 
       if (!message || submittingRef.current) {
         return;
