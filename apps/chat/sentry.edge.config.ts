@@ -11,7 +11,9 @@ Sentry.init({
   enableLogs: true,
   dataCollection: {},
   beforeSend: (event, hint) =>
-    dropExpectedChatErrors(event, hint, (attributes) =>
-      Sentry.logger.warn("Chat not found", attributes),
-    ),
+    dropExpectedChatErrors(event, hint, (attributes) => {
+      Sentry.logger.warn("Chat not found", attributes);
+      // beforeSend can run after onRequestError's flush already drained the log buffer.
+      void Sentry.flush(2000);
+    }),
 });

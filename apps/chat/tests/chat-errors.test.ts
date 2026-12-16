@@ -93,6 +93,7 @@ describe("chat ownership checks throw ChatNotFoundError", () => {
       const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
       assert.match(source, /beforeSend:\s*\(event, hint\)\s*=>\s*dropExpectedChatErrors\(event, hint,/);
       assert.match(source, /Sentry\.logger\.warn\(\s*"Chat not found"/);
+      assert.match(source, /Sentry\.flush\(/);
     });
   }
 });
