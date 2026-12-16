@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import * as limits from "../lib/chat/limits.ts";
 
 const INVALID_MESSAGE = "Message must be text.";
-const TOO_LONG_MESSAGE = "Messages must be 8,000 characters or fewer.";
+const TOO_LONG_MESSAGE = `Messages must be ${limits.MAX_CHAT_MESSAGE_CHARS.toLocaleString()} characters or fewer.`;
 
 // Payloads observed in Sentry OTTERCHAT-1T / OTTERCHAT-1B: server actions are
 // public POST endpoints, so the TypeScript `string` type is not enforced.
@@ -73,7 +73,9 @@ describe("assertValidOptionalChatMessage (createChatAction `pendingUserMessage`)
 });
 
 describe("chat server actions validate message input before use", () => {
-  const source = readFileSync(new URL("../app/actions/chat.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../app/actions/chat.ts", import.meta.url), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
 
   function actionBody(name: string) {
     const start = source.indexOf(`export async function ${name}(`);
@@ -82,24 +84,36 @@ describe("chat server actions validate message input before use", () => {
     return source.slice(start, next === -1 ? undefined : next);
   }
 
-  it("createChatAction validates pendingUserMessage with assertValidOptionalChatMessage", () => {
-    assert.match(
-      actionBody("createChatAction"),
+  function assertGuardBeforePersistence(name: string, guard: RegExp, persistenceCall: string) {
+    const body = actionBody(name);
+    const guardIndex = body.search(guard);
+    const persistenceIndex = body.indexOf(persistenceCall);
+    assert.notEqual(guardIndex, -1, `${name} must contain ${guard}`);
+    assert.notEqual(persistenceIndex, -1, `${name} must call ${persistenceCall}`);
+    assert.ok(guardIndex < persistenceIndex, `${name} must run ${guard} before ${persistenceCall}`);
+  }
+
+  it("createChatAction validates pendingUserMessage with assertValidOptionalChatMessage before createChat", () => {
+    assertGuardBeforePersistence(
+      "createChatAction",
       /assertValidOptionalChatMessage\(\s*input\?\.pendingUserMessage\s*\)/,
+      "createChat(",
     );
   });
 
-  it("markChatPendingMessageAction validates message with assertValidChatMessage", () => {
-    assert.match(
-      actionBody("markChatPendingMessageAction"),
+  it("markChatPendingMessageAction validates message with assertValidChatMessage before markChatPendingMessage", () => {
+    assertGuardBeforePersistence(
+      "markChatPendingMessageAction",
       /assertValidChatMessage\(\s*input\.message\s*\)/,
+      "markChatPendingMessage(",
     );
   });
 
-  it("markChatPendingMessageAction rejects a non-string chatId", () => {
-    assert.match(
-      actionBody("markChatPendingMessageAction"),
-      /typeof input\?\.chatId !== "string"/,
+  it("markChatPendingMessageAction rejects a non-string chatId before markChatPendingMessage", () => {
+    assertGuardBeforePersistence(
+      "markChatPendingMessageAction",
+      /typeof input\?\.chatId !== "string"\)\s*\{\s*throw new Error\(/,
+      "markChatPendingMessage(",
     );
   });
 
