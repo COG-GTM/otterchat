@@ -68,6 +68,10 @@ export async function claimAnonChatAction(input: {
     throw new Error("Sign in to continue.");
   }
 
+  if (!Array.isArray(input.events)) {
+    throw new Error("Invalid chat.");
+  }
+
   if (input.events.length > CLAIM_MAX_EVENTS) {
     throw new Error("Chat is too large to claim.");
   }
