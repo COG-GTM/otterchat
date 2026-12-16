@@ -1,5 +1,6 @@
 "use client";
 
+import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import { CheckIcon, MenuIcon, PanelLeftIcon, UploadIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -47,6 +48,12 @@ import {
 } from "@/lib/chat/persistence-client";
 import type { ChatListItem, SetupStatus, Viewer } from "@/lib/chat/types";
 import { cn } from "@/lib/utils";
+
+// Native side: mobile/android/.../DrawerBackButtonPlugin.java (Android only).
+const DrawerBackButton = registerPlugin<{
+  addListener(eventName: "backButton", listener: () => void): Promise<PluginListenerHandle>;
+  setEnabled(options: { readonly enabled: boolean }): Promise<void>;
+}>("DrawerBackButton");
 
 export function AgentChatShell({
   children,
@@ -166,14 +173,18 @@ export function AgentChatShell({
       return;
     }
 
-    const androidWindow = window as AndroidBackButtonWindow;
-    androidWindow.otterchatHandleBackButton = () => {
+    if (!Capacitor.isPluginAvailable("DrawerBackButton")) {
+      return;
+    }
+
+    const listener = DrawerBackButton.addListener("backButton", () => {
       setMobileSidebarOpen(false);
-      return true;
-    };
+    });
+    void DrawerBackButton.setEnabled({ enabled: true });
 
     return () => {
-      delete androidWindow.otterchatHandleBackButton;
+      void DrawerBackButton.setEnabled({ enabled: false });
+      void listener.then((handle) => handle.remove());
     };
   }, [favoritesEnabled, mobileSidebarOpen]);
 
@@ -533,11 +544,6 @@ export function AgentChatShell({
     </ChatShellProvider>
   );
 }
-
-// Read by MainActivity.java on Android back presses; returning true consumes the press.
-type AndroidBackButtonWindow = Window & {
-  otterchatHandleBackButton?: () => boolean;
-};
 
 function SidebarCookieScript() {
   const source = `try{var match=document.cookie.match(/(?:^|; )${SIDEBAR_COOKIE_NAME}=([^;]*)/);var value=match?decodeURIComponent(match[1]):"";if(value==="closed"){document.documentElement.dataset.eveChatSidebar="closed";}}catch{}`;
