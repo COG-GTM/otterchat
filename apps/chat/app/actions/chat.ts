@@ -33,6 +33,8 @@ export async function saveChatSnapshotAction(input: {
   readonly events: readonly HandleMessageStreamEvent[];
   readonly session: SessionState;
 }) {
+  assertChatSnapshotInput(input);
+
   const viewer = await requireViewer();
 
   await saveChatSnapshot({
@@ -76,6 +78,8 @@ export async function skipChatAuthorizationAction(input: {
   readonly events: readonly HandleMessageStreamEvent[];
   readonly session: SessionState;
 }) {
+  assertChatSnapshotInput(input);
+
   const viewer = await requireViewer();
 
   return skipChatAuthorization({
@@ -124,6 +128,26 @@ export async function deleteChatAction(chatId: string) {
   await deleteChatForUser(chatId, viewer.id);
 
   return listChatsByUser(viewer.id);
+}
+
+function assertChatSnapshotInput(input: unknown) {
+  if (typeof input !== "object" || input === null) {
+    throw new Error("Invalid chat snapshot: expected an object.");
+  }
+
+  const { chatId, events, session } = input as Record<string, unknown>;
+
+  if (typeof chatId !== "string" || chatId.length === 0) {
+    throw new Error("Invalid chat snapshot: chatId must be a non-empty string.");
+  }
+
+  if (!Array.isArray(events)) {
+    throw new Error("Invalid chat snapshot: events must be an array.");
+  }
+
+  if (typeof session !== "object" || session === null) {
+    throw new Error("Invalid chat snapshot: session is required.");
+  }
 }
 
 async function requireViewer() {
