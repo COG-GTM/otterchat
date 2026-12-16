@@ -63,7 +63,7 @@ const { createChatAction, markChatPendingMessageAction } = await import(
   "../app/actions/chat.ts"
 );
 
-const LIMIT_ERROR = "Messages must be 8,000 characters or fewer.";
+const LIMIT_ERROR = `Messages must be ${(8000).toLocaleString()} characters or fewer.`;
 
 const actionPaths = [
   {
@@ -92,7 +92,10 @@ for (const { name, dbFn, run } of actionPaths) {
 
     async function expectAccepted(message: string) {
       const result = await run(message);
-      assert.equal(result.ok, true);
+      assert.deepEqual(result, {
+        chat: { id: "chat-1", title: "New chat", updatedAt: new Date(0) },
+        ok: true,
+      });
       assert.deepEqual(
         dbCalls.map((call) => call.fn),
         [dbFn],
