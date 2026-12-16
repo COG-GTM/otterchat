@@ -114,6 +114,9 @@ test.describe("anonymous chat claim after sign-in", () => {
   test.describe.configure({ timeout: 90_000 });
 
   test.beforeEach(async ({ page }) => {
+    const bootstrap = await page.request.get("/api/bootstrap");
+    const { setupStatus } = (await bootstrap.json()) as { setupStatus: { authMode: string } };
+    test.skip(setupStatus.authMode !== "neon", "anonymous chat claim needs Neon Auth sign-in");
     await page.goto("/");
   });
 
