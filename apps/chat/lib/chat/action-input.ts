@@ -18,8 +18,6 @@ export function assertChatEvents(
   if (!Array.isArray(value)) {
     throw new Error("Chat events must be an array.");
   }
-
-  value.forEach(assertChatEvent);
 }
 
 export function assertChatEventIndex(value: unknown): asserts value is number {

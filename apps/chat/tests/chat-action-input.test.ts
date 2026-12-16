@@ -35,10 +35,8 @@ describe("assertChatEvents", () => {
     }
   });
 
-  it("rejects arrays that contain malformed events", () => {
-    for (const value of [[null], [{}], [{ type: 1 }], [declinedAuthorizationEvents[0], "x"]]) {
-      assert.throws(() => assertChatEvents(value), { message: "Invalid chat event." });
-    }
+  it("does not reject stored history over individual event shapes", () => {
+    assert.doesNotThrow(() => assertChatEvents([{ data: {} }, ...declinedAuthorizationEvents]));
   });
 
   it("accepts the events the skip-authorization flow sends", () => {
