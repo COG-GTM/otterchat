@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import * as limits from "../lib/chat/limits.ts";
 
 const TYPE_ERROR = "Messages must be text.";
-const TOO_LONG_ERROR = "Messages must be 8,000 characters or fewer.";
+const TOO_LONG_ERROR = `Messages must be ${limits.MAX_CHAT_MESSAGE_CHARS.toLocaleString()} characters or fewer.`;
 
 // Mirrors React's createTemporaryReference (react-server-dom-*/server): a Proxy
 // around a function whose `get` trap throws on any property access, e.g. `.trim`.
