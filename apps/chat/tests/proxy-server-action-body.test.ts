@@ -40,6 +40,12 @@ describe("proxy: server action request bodies (OTTERCHAT-16)", () => {
     assert.equal(isForwarded(response), false);
   });
 
+  it("rejects a BOM-prefixed JSON body with 400, since Next's action handler keeps the BOM and fails to parse it", async () => {
+    const response = await proxy(serverActionPost('\uFEFF["hi"]', "text/plain;charset=UTF-8"));
+    assert.equal(response.status, 400);
+    assert.equal(isForwarded(response), false);
+  });
+
   it("forwards non-multipart server action POSTs whose body is a valid encodeReply JSON string", async () => {
     for (const body of ["[]", '["hi"]', '["$K1"]']) {
       const response = await proxy(serverActionPost(body, "text/plain;charset=UTF-8"));

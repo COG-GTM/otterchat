@@ -35,7 +35,9 @@ async function isDecodableServerActionBody(request: NextRequest) {
     return true;
   }
   try {
-    JSON.parse(await request.clone().text());
+    // Decode like Next's `Buffer#toString("utf-8")`, which keeps a leading BOM (`text()` strips it).
+    const body = new TextDecoder("utf-8", { ignoreBOM: true }).decode(await request.clone().arrayBuffer());
+    JSON.parse(body);
     return true;
   } catch {
     return false;
