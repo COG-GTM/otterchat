@@ -44,6 +44,12 @@ describe("proxy rejects server-action multipart bodies whose blob references wou
     });
   }
 
+  for (const reference of ["$o1F", "$o", "$o+1"]) {
+    it(`returns 400 for "${reference}", which React's parseInt(id, 16) resolves to a missing field`, async () => {
+      await assertRejected([["0", JSON.stringify([reference])]]);
+    });
+  }
+
   it("returns 400 for a missing typed-array reference nested inside an outlined model part", async () => {
     await assertRejected([
       ["0", '[{"chatId":"$1"}]'],

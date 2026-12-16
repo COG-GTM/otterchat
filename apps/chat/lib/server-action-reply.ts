@@ -4,7 +4,7 @@
 // are decoded while streaming, so a Blob sent after the part that references it is missing too.
 // `$B` blob references are checked, but still surface as a 500. Next 16.5.2 / React 19.3.1 have
 // the same code. React's encoder always appends a Blob before the part that references it.
-const BACKING_BLOB_REFERENCE = /^\$[AOoUSsLlGgMmVB]([0-9a-f]+)$/;
+const BACKING_BLOB_REFERENCE = /^\$[AOoUSsLlGgMmVB]/;
 
 /** Returns the first `$<tag><id>` reference not backed by a Blob sent earlier in the body, if any. */
 export function findMissingBlobReference(formData: FormData): string | undefined {
@@ -18,8 +18,9 @@ export function findMissingBlobReference(formData: FormData): string | undefined
     try {
       JSON.parse(value, (_key, item: unknown) => {
         if (missing === undefined && typeof item === "string") {
-          const match = BACKING_BLOB_REFERENCE.exec(item);
-          if (match && !blobKeys.has(String(parseInt(match[1], 16)))) missing = item;
+          // Same id parsing as React, so "$o1F", "$o" and "$o1z" resolve to the field React reads.
+          const id = String(parseInt(item.slice(2), 16));
+          if (BACKING_BLOB_REFERENCE.test(item) && !blobKeys.has(id)) missing = item;
         }
         return item;
       });
