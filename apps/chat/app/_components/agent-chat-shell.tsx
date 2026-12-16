@@ -173,8 +173,16 @@ export function AgentChatShell({
       return;
     }
 
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) {
+        setMobileSidebarOpen(false);
+      }
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+
     if (!Capacitor.isPluginAvailable("DrawerBackButton")) {
-      return;
+      return () => desktop.removeEventListener("change", closeOnDesktop);
     }
 
     const listener = DrawerBackButton.addListener("backButton", () => {
@@ -183,6 +191,7 @@ export function AgentChatShell({
     void DrawerBackButton.setEnabled({ enabled: true });
 
     return () => {
+      desktop.removeEventListener("change", closeOnDesktop);
       void DrawerBackButton.setEnabled({ enabled: false });
       void listener.then((handle) => handle.remove());
     };
