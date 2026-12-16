@@ -11,6 +11,7 @@ import {
 import { importChat } from "@/lib/db/queries";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
+import { guardDatabaseViewer } from "@/lib/viewer-guard";
 
 const CLAIM_MAX_EVENTS = 2_000;
 
@@ -57,16 +58,15 @@ export async function claimAnonChatAction(input: {
   readonly title: string;
 }) {
   const setupStatus = await getSetupStatus();
+  const guard = await guardDatabaseViewer(setupStatus.storageMode, () =>
+    getServerViewer(setupStatus),
+  );
 
-  if (setupStatus.storageMode !== "database") {
-    throw new Error("Database persistence is not enabled.");
+  if (!guard.ok) {
+    return guard;
   }
 
-  const viewer = await getServerViewer(setupStatus);
-
-  if (!viewer) {
-    throw new Error("Sign in to continue.");
-  }
+  const { viewer } = guard;
 
   if (input.events.length > CLAIM_MAX_EVENTS) {
     throw new Error("Chat is too large to claim.");
@@ -81,5 +81,5 @@ export async function claimAnonChatAction(input: {
   const cookieStore = await cookies();
   cookieStore.delete(ANON_SESSION_COOKIE_NAME);
 
-  return claimed;
+  return { ok: true as const, chat: claimed };
 }

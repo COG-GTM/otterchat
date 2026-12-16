@@ -294,11 +294,18 @@ export function AgentChatShell({
         const localChat = await getClientChat("browser", storedAnonChatId);
 
         if (localChat?.session) {
-          const claimed = await claimAnonChatAction({
+          const result = await claimAnonChatAction({
             events: localChat.events,
             session: localChat.session,
             title: localChat.title,
           });
+
+          if (!result.ok) {
+            claimStartedRef.current = false;
+            return;
+          }
+
+          const claimed = result.chat;
 
           await deleteClientChat("browser", storedAnonChatId);
           clearStoredAnonChatId();

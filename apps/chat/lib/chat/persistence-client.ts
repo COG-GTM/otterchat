@@ -24,6 +24,7 @@ import {
   skipLocalChatAuthorization,
 } from "@/lib/chat/local-store";
 import type { StorageMode } from "@/lib/chat/types";
+import { unwrapAuthenticatedResult } from "@/lib/viewer-guard";
 
 export function listClientChats(storageMode: StorageMode) {
   return storageMode === "browser" ? listLocalChats() : [];
@@ -53,7 +54,7 @@ export async function createClientChat(
 ) {
   return storageMode === "browser"
     ? createLocalChat(input?.pendingUserMessage)
-    : createChatAction(input);
+    : unwrapAuthenticatedResult(await createChatAction(input));
 }
 
 export async function deleteClientChat(storageMode: StorageMode, chatId: string) {
@@ -62,7 +63,7 @@ export async function deleteClientChat(storageMode: StorageMode, chatId: string)
     return;
   }
 
-  await deleteChatAction(chatId);
+  unwrapAuthenticatedResult(await deleteChatAction(chatId));
 }
 
 export async function markClientChatPendingMessage(
@@ -71,7 +72,7 @@ export async function markClientChatPendingMessage(
 ) {
   return storageMode === "browser"
     ? markLocalChatPendingMessage(input.chatId, input.message)
-    : markChatPendingMessageAction(input);
+    : unwrapAuthenticatedResult(await markChatPendingMessageAction(input));
 }
 
 export async function clearClientChatPendingMessage(
@@ -83,7 +84,7 @@ export async function clearClientChatPendingMessage(
     return;
   }
 
-  await clearChatPendingMessageAction(chatId);
+  unwrapAuthenticatedResult(await clearChatPendingMessageAction(chatId));
 }
 
 export async function appendClientChatEvent(
@@ -99,7 +100,7 @@ export async function appendClientChatEvent(
     return;
   }
 
-  await appendChatEventAction(input);
+  unwrapAuthenticatedResult(await appendChatEventAction(input));
 }
 
 export async function saveClientChatSession(
@@ -111,7 +112,7 @@ export async function saveClientChatSession(
     return;
   }
 
-  await saveChatSessionStateAction(input);
+  unwrapAuthenticatedResult(await saveChatSessionStateAction(input));
 }
 
 export async function saveClientChatSnapshot(
@@ -127,7 +128,7 @@ export async function saveClientChatSnapshot(
     return;
   }
 
-  await saveChatSnapshotAction(input);
+  unwrapAuthenticatedResult(await saveChatSnapshotAction(input));
 }
 
 export async function skipClientChatAuthorization(
@@ -140,5 +141,5 @@ export async function skipClientChatAuthorization(
 ) {
   return storageMode === "browser"
     ? skipLocalChatAuthorization(input)
-    : skipChatAuthorizationAction(input);
+    : unwrapAuthenticatedResult(await skipChatAuthorizationAction(input));
 }
