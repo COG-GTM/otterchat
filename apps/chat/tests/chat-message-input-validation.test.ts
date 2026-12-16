@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   assertChatMessageLength,
+  assertOptionalChatMessageLength,
   getChatMessageLengthError,
   MAX_CHAT_MESSAGE_CHARS,
 } from "../lib/chat/limits.ts";
@@ -54,5 +55,25 @@ describe("chat message input validation (OTTERCHAT-1B)", () => {
     const message = "a".repeat(MAX_CHAT_MESSAGE_CHARS + 1);
     assert.equal(getChatMessageLengthError(message), tooLongError);
     assert.throws(() => assertChatMessageLength(message), { message: tooLongError });
+  });
+
+  describe("optional pendingUserMessage (createChatAction)", () => {
+    it("allows an omitted pendingUserMessage (undefined)", () => {
+      assert.doesNotThrow(() => assertOptionalChatMessageLength(undefined));
+    });
+
+    for (const [label, value] of nonStringMessages) {
+      it(`rejects ${label} instead of treating it as omitted`, () => {
+        assert.throws(() => assertOptionalChatMessageLength(value), {
+          message: CHAT_MESSAGE_TYPE_ERROR,
+        });
+      });
+    }
+
+    it("still enforces the length limit on a provided pendingUserMessage", () => {
+      assert.throws(() => assertOptionalChatMessageLength("a".repeat(MAX_CHAT_MESSAGE_CHARS + 1)), {
+        message: tooLongError,
+      });
+    });
   });
 });
