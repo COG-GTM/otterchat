@@ -9,4 +9,6 @@ Sentry.init({
   tracesSampleRate: 1,
   enableLogs: true,
   dataCollection: {},
+  // Malformed chat action input is rejected on purpose; it is not a server failure.
+  ignoreErrors: ["InvalidChatActionInputError"],
 });
