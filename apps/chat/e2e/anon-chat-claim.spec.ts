@@ -114,15 +114,19 @@ test.describe("anonymous chat claim after sign-in", () => {
   test.describe.configure({ timeout: 90_000 });
 
   test.beforeEach(async ({ page }) => {
-    const bootstrap = await page.request.get("/api/bootstrap");
-    const { setupStatus } = (await bootstrap.json()) as {
-      setupStatus: { appReady: boolean; authMode: string };
-    };
+    await page.goto("/");
+    // Fetch in the page so a failure can't log the preview bypass cookie (APIRequestContext call logs include it).
+    const setupStatus = await page.evaluate(async () => {
+      const response = await fetch("/api/bootstrap");
+      const { setupStatus } = (await response.json()) as {
+        setupStatus: { appReady: boolean; authMode: string };
+      };
+      return setupStatus;
+    });
     test.skip(
       setupStatus.authMode !== "neon" || !setupStatus.appReady,
       "anonymous chat claim needs a ready Neon Auth + database deployment",
     );
-    await page.goto("/");
   });
 
   test("signing in from the anonymous chat page claims it without a React #419 hydration error", async ({
