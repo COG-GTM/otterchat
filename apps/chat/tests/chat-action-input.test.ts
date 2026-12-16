@@ -45,7 +45,9 @@ describe("assertChatEventsInput", () => {
 });
 
 describe("chat server actions validate events before any DB work", () => {
-  const source = readFileSync(new URL("../app/actions/chat.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../app/actions/chat.ts", import.meta.url), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/.*$/gm, "");
 
   for (const action of ["saveChatSnapshotAction", "skipChatAuthorizationAction"]) {
     it(`${action} calls assertChatEventsInput(input) before requireViewer()`, () => {
