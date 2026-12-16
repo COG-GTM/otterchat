@@ -56,3 +56,17 @@ describe("skipChatAuthorizationAction validates events before touching the DB", 
     assert.match(actionBody, /events:\s*validation\.events/);
   });
 });
+
+describe("skipClientChatAuthorization surfaces the validation failure to the UI", () => {
+  const source = readFileSync(new URL("../lib/chat/persistence-client.ts", import.meta.url), "utf8");
+  const fnStart = source.indexOf("export async function skipClientChatAuthorization");
+  const fnBody = source.slice(fnStart, source.indexOf("\nexport ", fnStart + 1));
+
+  it("throws result.error when the server action returns ok: false, so agent-chat rolls back and calls setClientError", () => {
+    assert.notEqual(fnStart, -1);
+    assert.match(
+      fnBody,
+      /await skipChatAuthorizationAction\(input\);\s*if\s*\(\s*!result\.ok\s*\)\s*\{\s*throw new Error\(result\.error\);/,
+    );
+  });
+});
