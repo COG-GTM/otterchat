@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, lt, or, sql } from "drizzle-orm";
 import type { HandleMessageStreamEvent, SessionState } from "eve/client";
+import { ChatNotFoundError } from "@/lib/chat/errors";
 import { isChatTurnSettledEvent } from "@/lib/chat/events";
 import type { ActiveChat, ChatListItem, ChatListPage } from "@/lib/chat/types";
 import { createFallbackTitle, DEFAULT_CHAT_TITLE } from "@/lib/chat/title";
@@ -243,7 +244,7 @@ export async function markChatPendingMessage({
     });
 
   if (!row) {
-    throw new Error("Chat not found.");
+    throw new ChatNotFoundError();
   }
 
   return {
@@ -291,7 +292,7 @@ export async function skipChatAuthorization({
     .limit(1);
 
   if (!ownedChat) {
-    throw new Error("Chat not found.");
+    throw new ChatNotFoundError();
   }
 
   const [lastEvent] = await db
@@ -333,7 +334,7 @@ export async function skipChatAuthorization({
     });
 
   if (!row) {
-    throw new Error("Chat not found.");
+    throw new ChatNotFoundError();
   }
 
   return {
@@ -382,7 +383,7 @@ export async function appendChatEvent({
     .limit(1);
 
   if (!ownedChat) {
-    throw new Error("Chat not found.");
+    throw new ChatNotFoundError();
   }
 
   await db
@@ -417,7 +418,7 @@ export async function saveChatSnapshot({
     .limit(1);
 
   if (!ownedChat) {
-    throw new Error("Chat not found.");
+    throw new ChatNotFoundError();
   }
 
   if (events.length > 0) {
