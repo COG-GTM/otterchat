@@ -1,10 +1,9 @@
 import type { HandleMessageStreamEvent, SessionState } from "eve/client";
 import { z } from "zod";
 
-const eventSchema = z.looseObject({
-  type: z.string(),
-}) as unknown as z.ZodType<HandleMessageStreamEvent>;
-const sessionSchema = z.record(z.string(), z.unknown()) as unknown as z.ZodType<SessionState>;
+const objectSchema = z.record(z.string(), z.unknown());
+const eventSchema = objectSchema as unknown as z.ZodType<HandleMessageStreamEvent>;
+const sessionSchema = objectSchema as unknown as z.ZodType<SessionState>;
 
 export const INVALID_ACTION_INPUT_ERROR = "Invalid request.";
 

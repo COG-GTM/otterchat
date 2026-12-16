@@ -30,6 +30,12 @@ describe("chatEventsInputSchema (saveChatSnapshotAction / skipChatAuthorizationA
     assert.deepEqual(parsed.session, session);
   });
 
+  it("accepts stored events without a string `type` so older chats can still be snapshotted", () => {
+    const legacyEvents = [{ data: {} }, ...events];
+
+    assert.deepEqual(parseActionInput(chatEventsInputSchema, { chatId, events: legacyEvents, session }).events, legacyEvents);
+  });
+
   it("accepts an empty event array", () => {
     assert.deepEqual(parseActionInput(chatEventsInputSchema, { chatId, events: [], session }).events, []);
   });
@@ -48,7 +54,6 @@ describe("chatEventsInputSchema (saveChatSnapshotAction / skipChatAuthorizationA
   it("rejects arrays containing non-event entries", () => {
     assert.throws(() => parseActionInput(chatEventsInputSchema, { chatId, events: [null], session }), invalid);
     assert.throws(() => parseActionInput(chatEventsInputSchema, { chatId, events: ["x"], session }), invalid);
-    assert.throws(() => parseActionInput(chatEventsInputSchema, { chatId, events: [{ data: {} }], session }), invalid);
   });
 
   it("rejects a null input, a missing chatId, or a non-object session", () => {
