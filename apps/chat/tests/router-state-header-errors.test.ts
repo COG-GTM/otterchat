@@ -15,31 +15,31 @@ const context = {
   revalidateReason: undefined,
 } as const;
 
-function reported(error: unknown): boolean {
+function reportCount(error: unknown): number {
   captureRequestError.mock.resetCalls();
   onRequestError(error, request, context);
-  return captureRequestError.mock.callCount() === 1;
+  return captureRequestError.mock.callCount();
 }
 
 describe("instrumentation.ts onRequestError", () => {
   it("does not report the malformed Next-Router-State-Tree header error (OTTERCHAT-X)", () => {
-    assert.equal(reported(new Error("The router state header was sent but could not be parsed.")), false);
+    assert.equal(reportCount(new Error("The router state header was sent but could not be parsed.")), 0);
   });
 
   it("does not report Next's oversized and duplicate router state header errors", () => {
-    assert.equal(reported(new Error("The router state header was too large.")), false);
-    assert.equal(reported(new Error("Multiple router state headers were sent. This is not allowed.")), false);
+    assert.equal(reportCount(new Error("The router state header was too large.")), 0);
+    assert.equal(reportCount(new Error("Multiple router state headers were sent. This is not allowed.")), 0);
   });
 
   it("forwards app errors to Sentry.captureRequestError with the original arguments", () => {
     const error = new Error("Chat not found.");
-    assert.equal(reported(error), true);
+    assert.equal(reportCount(error), 1);
     assert.deepEqual(captureRequestError.mock.calls[0].arguments, [error, request, context]);
   });
 
   it("forwards look-alike messages and non-Error values", () => {
-    assert.equal(reported(new Error("Failed: The router state header was sent but could not be parsed.")), true);
-    assert.equal(reported("The router state header was too large."), true);
-    assert.equal(reported(undefined), true);
+    assert.equal(reportCount(new Error("Failed: The router state header was sent but could not be parsed.")), 1);
+    assert.equal(reportCount("The router state header was too large."), 1);
+    assert.equal(reportCount(undefined), 1);
   });
 });
