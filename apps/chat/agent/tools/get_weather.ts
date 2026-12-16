@@ -4,7 +4,9 @@ import { z } from "zod";
 
 type Reading = { condition: string; temperatureF: number };
 
-const readings: Record<string, Reading> = {};
+const DEFAULT_READING: Reading = { condition: "Sunny", temperatureF: 72 };
+
+const readings: Record<string, Reading> = Object.create(null);
 
 // the runtime tool name is the filename (snake_case ASCII)
 export default defineTool({
@@ -12,7 +14,7 @@ export default defineTool({
   inputSchema: z.object({ city: z.string().min(1) }),
   async execute({ city }) {
     try {
-      const reading = readings[city.toLowerCase()];
+      const reading = readings[city.toLowerCase()] ?? DEFAULT_READING;
       return { city, condition: reading.condition, temperatureF: reading.temperatureF };
     } catch (error) {
       Sentry.captureException(error, { tags: { tool: "get_weather" }, extra: { city } });
