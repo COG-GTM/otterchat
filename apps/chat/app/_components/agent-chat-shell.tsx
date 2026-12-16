@@ -292,7 +292,6 @@ export function AgentChatShell({
     }
 
     claimStartedRef.current = true;
-    const onClaimLocation = isAnonChatClaimLocation(window.location, storedAnonChatId);
 
     void (async () => {
       try {
@@ -310,7 +309,7 @@ export function AgentChatShell({
           setAnonChatId(null);
           touchChat(claimed);
 
-          if (onClaimLocation) {
+          if (isAnonChatClaimLocation(window.location, storedAnonChatId)) {
             router.replace(`/chat/${claimed.id}`, { scroll: false });
           }
         } else {
@@ -321,7 +320,10 @@ export function AgentChatShell({
           clearStoredAnonChatId();
           setAnonChatId(null);
 
-          if (onClaimLocation && window.location.pathname === "/") {
+          if (
+            window.location.pathname === "/" &&
+            isAnonChatClaimLocation(window.location, storedAnonChatId)
+          ) {
             router.replace("/", { scroll: false });
           }
         }
