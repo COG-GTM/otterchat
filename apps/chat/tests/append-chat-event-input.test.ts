@@ -85,5 +85,10 @@ describe("appendChatEventAction validates input before writing to the database",
       /input\.(chatId|event|eventIndex)/,
       "appendChatEvent must receive the parsed values, not raw client input",
     );
+    assert.match(
+      action,
+      /appendChatEvent\(\{\s*chatId,\s*event,\s*eventIndex,\s*userId: viewer\.id,?\s*\}\)/,
+      "appendChatEvent must be called with the parsed chatId, event and eventIndex",
+    );
   });
 });
