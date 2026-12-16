@@ -115,8 +115,13 @@ test.describe("anonymous chat claim after sign-in", () => {
 
   test.beforeEach(async ({ page }) => {
     const bootstrap = await page.request.get("/api/bootstrap");
-    const { setupStatus } = (await bootstrap.json()) as { setupStatus: { authMode: string } };
-    test.skip(setupStatus.authMode !== "neon", "anonymous chat claim needs Neon Auth sign-in");
+    const { setupStatus } = (await bootstrap.json()) as {
+      setupStatus: { appReady: boolean; authMode: string };
+    };
+    test.skip(
+      setupStatus.authMode !== "neon" || !setupStatus.appReady,
+      "anonymous chat claim needs a ready Neon Auth + database deployment",
+    );
     await page.goto("/");
   });
 
@@ -159,7 +164,7 @@ test.describe("anonymous chat claim after sign-in", () => {
   test("signing in from the home page with a stored anonymous chat claims it and stays on home", async ({
     page,
   }) => {
-    await seedAnonChat(page, { withSession: true });
+    const anonChatId = await seedAnonChat(page, { withSession: true });
     await page.reload();
     const recorder = recordPage(page);
 
@@ -170,6 +175,11 @@ test.describe("anonymous chat claim after sign-in", () => {
         timeout: 30_000,
       })
       .toBeNull();
+    // The claimed chat reaches the sidebar right before any redirect would be requested; give one a moment to land.
+    await expect(page.locator(`a[href^="/chat/"]:not([href="/chat/${anonChatId}"])`).first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.waitForTimeout(1_000);
     await expect(page).toHaveURL(/\/$/);
     await expectNoErroredSuspenseBoundaries(recorder);
   });
