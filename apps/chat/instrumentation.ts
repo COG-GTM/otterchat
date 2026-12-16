@@ -1,4 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
+import type { Instrumentation } from "next";
+
+import { isRouterStateHeaderError } from "./lib/router-state-header-errors";
 
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
@@ -10,4 +13,7 @@ export async function register() {
   }
 }
 
-export const onRequestError = Sentry.captureRequestError;
+export const onRequestError: Instrumentation.onRequestError = (error, request, context) => {
+  if (isRouterStateHeaderError(error)) return;
+  Sentry.captureRequestError(error, request, context);
+};
