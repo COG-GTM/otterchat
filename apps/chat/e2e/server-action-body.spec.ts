@@ -21,12 +21,18 @@ async function captureRealServerAction(page: Page) {
     await route.fulfill({ response });
   });
 
-  await page.goto("/");
-  const input = page.getByRole("textbox", { name: "Message eve" });
-  await expect(input).toBeEnabled();
-  await input.fill("hello");
-  await page.getByRole("button", { name: "Send message" }).click();
-  await expect.poll(() => actionId, { message: "home page never called a server action" }).toBeTruthy();
+  // The composer is usable before the streamed bootstrap lands, and a send before then opens sign-in
+  // instead of calling the action, so reload and resend until the action fires.
+  await expect(async () => {
+    await page.goto("/");
+    const input = page.getByRole("textbox", { name: "Message eve" });
+    await expect(input).toBeEnabled();
+    await input.fill("hello");
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect
+      .poll(() => actionId, { message: "home page never called a server action", timeout: 5_000 })
+      .toBeTruthy();
+  }).toPass({ timeout: 60_000 });
 
   return { actionId: actionId!, status: status! };
 }
@@ -35,6 +41,11 @@ test.describe("server action request bodies", () => {
   let actionId: string;
 
   test.beforeEach(async ({ page }) => {
+    const { setupStatus } = await (await page.request.get("/api/bootstrap")).json();
+    test.skip(
+      !setupStatus?.appReady || setupStatus.authMode !== "neon",
+      "needs Neon auth: only anonymous visitors call a server action (startAnonymousChatAction) from the home page",
+    );
     const action = await captureRealServerAction(page);
     expect(action.status, "legitimate server action call from the client should succeed").toBe(200);
     actionId = action.actionId;
