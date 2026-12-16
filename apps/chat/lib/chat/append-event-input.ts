@@ -6,7 +6,7 @@ const appendChatEventInputSchema = z.object({
   event: z.custom<HandleMessageStreamEvent>(
     (value) => typeof value === "object" && value !== null && !Array.isArray(value),
   ),
-  eventIndex: z.number().int().nonnegative(),
+  eventIndex: z.number().int().nonnegative().max(2_147_483_647),
 });
 
 export type AppendChatEventInput = z.infer<typeof appendChatEventInputSchema>;

@@ -14,6 +14,10 @@ describe("parseAppendChatEventInput (OTTERCHAT-1G)", () => {
       ...validInput,
       eventIndex: 42,
     });
+    assert.equal(
+      parseAppendChatEventInput({ ...validInput, eventIndex: 2 ** 31 - 1 }).eventIndex,
+      2 ** 31 - 1,
+    );
   });
 
   it("rejects event: undefined instead of letting drizzle throw 'No values to set'", () => {
@@ -35,8 +39,8 @@ describe("parseAppendChatEventInput (OTTERCHAT-1G)", () => {
     }
   });
 
-  it("rejects eventIndex values Postgres can't store as an integer (NaN, Infinity, fractions, negatives, unsafe)", () => {
-    for (const eventIndex of [NaN, Infinity, -Infinity, 1.5, -1, 2 ** 53, "0", undefined, null]) {
+  it("rejects eventIndex values that don't fit the Postgres integer column (NaN, Infinity, fractions, negatives, > 2^31-1)", () => {
+    for (const eventIndex of [NaN, Infinity, -Infinity, 1.5, -1, 2 ** 31, 2 ** 53, "0", undefined, null]) {
       assert.throws(
         () => parseAppendChatEventInput({ ...validInput, eventIndex }),
         /Invalid chat event/,
