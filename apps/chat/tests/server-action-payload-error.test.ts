@@ -89,6 +89,14 @@ describe("isMalformedServerActionPayloadError", () => {
     assert.equal(isMalformedServerActionPayloadError(stackless, "action"), false);
   });
 
+  it("keeps Next's body size limit rejection as an error", () => {
+    const bodyTooLarge = errorWithStack(
+      Object.assign(new Error("Body exceeded 1 MB limit."), { statusCode: 413 }),
+      [`Transform.transform [as _transform] (${NEXT_RUNTIME}:11:31842)`],
+    );
+    assert.equal(isMalformedServerActionPayloadError(bodyTooLarge, "action"), false);
+  });
+
   it("does not match Next paths that only appear in the error message", () => {
     const error = errorWithStack(new Error(`failed to load ${NEXT_RUNTIME}`), [
       `n (${APP_CHUNK}:2:1282)`,
