@@ -37,15 +37,19 @@ async function referencesMissingReplyPart(request: NextRequest) {
     return false;
   }
 
-  let parts: FormData;
+  // First value per field name, like `FormData#get`, without its linear scan per lookup.
+  const parts = new Map<string, FormDataEntryValue>();
   if (contentType?.startsWith("multipart/form-data")) {
+    let form: FormData;
     try {
-      parts = await request.clone().formData();
+      form = await request.clone().formData();
     } catch {
       return false;
     }
+    for (const [name, value] of form) {
+      if (!parts.has(name)) parts.set(name, value);
+    }
   } else {
-    parts = new FormData();
     // Decode like Next's `Buffer#toString("utf-8")`, which keeps a leading BOM (`text()` strips it).
     parts.set("0", new TextDecoder("utf-8", { ignoreBOM: true }).decode(await request.clone().arrayBuffer()));
   }
