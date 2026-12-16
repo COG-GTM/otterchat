@@ -114,6 +114,12 @@ describe("proxy keeps existing method handling", () => {
     }
   });
 
+  it("drops the internal _rsc cache key from the 303 target but keeps other query params", () => {
+    const response = proxy(request({}, "POST", `${CHAT_URL}?_rsc=abc123&ref=share`));
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), `${CHAT_URL}?ref=share`);
+  });
+
   it("rejects other methods with 405 and an Allow header", () => {
     for (const method of ["PUT", "DELETE", "PATCH"]) {
       const response = proxy(request({}, method));

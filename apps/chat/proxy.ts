@@ -31,7 +31,10 @@ export function proxy(request: NextRequest) {
   }
 
   if (method === "POST") {
-    return NextResponse.redirect(request.url, 303);
+    // skipProxyUrlNormalize leaves the internal `_rsc` cache key on request.url; keep it out of the redirect.
+    const url = request.nextUrl.clone();
+    url.searchParams.delete("_rsc");
+    return NextResponse.redirect(url, 303);
   }
 
   return new NextResponse(null, { status: 405, headers: { Allow: "GET, HEAD, POST" } });
