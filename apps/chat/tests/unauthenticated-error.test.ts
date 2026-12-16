@@ -90,6 +90,10 @@ describe("instrumentation onRequestError", () => {
     onRequestError(plain, request, context);
     onRequestError("not an error object", request, context);
     await flush(2000);
-    assert.deepEqual(sent, [real, plain, "not an error object"]);
+    // Event processing is async, so the send order is not guaranteed.
+    assert.equal(sent.length, 3);
+    for (const expected of [real, plain, "not an error object"]) {
+      assert.ok(sent.includes(expected), `expected ${String(expected)} to be reported`);
+    }
   });
 });
