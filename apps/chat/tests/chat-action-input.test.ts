@@ -104,13 +104,23 @@ describe("chat server actions wire in input validation", () => {
     .slice(1)
     .map((chunk) => ({ body: chunk, name: chunk.slice(0, chunk.indexOf("(")) }));
 
-  it("finds the exported actions", () => {
-    assert.ok(actions.some((action) => action.name === "appendChatEventAction"));
-    assert.ok(actions.length >= 8);
+  const expectedSchemas: Record<string, string> = {
+    appendChatEventAction: "appendChatEventInput",
+    clearChatPendingMessageAction: "chatIdInput",
+    createChatAction: "createChatInput",
+    deleteChatAction: "chatIdInput",
+    markChatPendingMessageAction: "markChatPendingMessageInput",
+    saveChatSessionStateAction: "saveChatSessionStateInput",
+    saveChatSnapshotAction: "chatSnapshotInput",
+    skipChatAuthorizationAction: "chatSnapshotInput",
+  };
+
+  it("covers exactly the exported actions", () => {
+    assert.deepEqual(actions.map((action) => action.name).sort(), Object.keys(expectedSchemas).sort());
   });
 
   for (const { body, name } of actions) {
-    it(`${name} checks the viewer, then parses its raw input before using it`, () => {
+    it(`${name} checks the viewer, then parses its raw input with its own schema before using it`, () => {
       const viewerAt = body.indexOf("await requireViewer();");
       const parseAt = body.indexOf("parseChatActionInput(");
       const firstLine = body.slice(0, body.indexOf("{\n"));
@@ -118,7 +128,10 @@ describe("chat server actions wire in input validation", () => {
 
       assert.ok(viewerAt >= 0, `${name} must call requireViewer`);
       assert.ok(parseAt > viewerAt, `${name} must validate input after requireViewer`);
-      assert.match(body.slice(parseAt), new RegExp(`^parseChatActionInput\\(\\w+, ${rawParam}\\)`));
+      assert.ok(
+        body.slice(parseAt).startsWith(`parseChatActionInput(${expectedSchemas[name]}, ${rawParam})`),
+        `${name} must parse ${rawParam} with ${expectedSchemas[name]}`,
+      );
       assert.equal(
         body.slice(body.indexOf("{\n"), parseAt).includes(`${rawParam}.`),
         false,
