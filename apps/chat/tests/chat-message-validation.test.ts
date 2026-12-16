@@ -80,16 +80,19 @@ describe("markChatPendingMessageAction rejects non-string message with a validat
 describe("chat server actions validate message types at the boundary", () => {
   const source = readFileSync(new URL("../app/actions/chat.ts", import.meta.url), "utf8");
 
-  it("createChatAction passes input.pendingUserMessage through parseOptionalChatMessage before createChat", () => {
+  it("createChatAction passes input.pendingUserMessage through parseOptionalChatMessage and forwards the result to createChat", () => {
     assert.match(
       source,
-      /parseOptionalChatMessage\(\s*input\?\.pendingUserMessage\s*,\s*"pendingUserMessage"\s*,?\s*\)/,
+      /const pendingUserMessage = parseOptionalChatMessage\(\s*input\?\.pendingUserMessage\s*,\s*"pendingUserMessage"\s*,?\s*\);\s*return createChat\(viewer\.id, \{ pendingUserMessage \}\);/,
     );
     assert.doesNotMatch(source, /pendingUserMessage:\s*input\?\.pendingUserMessage/);
   });
 
-  it("markChatPendingMessageAction passes input.message through parseChatMessage before markChatPendingMessage", () => {
-    assert.match(source, /parseChatMessage\(\s*input\.message\s*,\s*"message"\s*\)/);
+  it("markChatPendingMessageAction passes input.message through parseChatMessage and forwards the result to markChatPendingMessage", () => {
+    assert.match(
+      source,
+      /const message = parseChatMessage\(\s*input\.message\s*,\s*"message"\s*\);\s*return markChatPendingMessage\(\{\s*chatId: input\.chatId,\s*message,/,
+    );
     assert.doesNotMatch(source, /message:\s*input\.message/);
   });
 });
