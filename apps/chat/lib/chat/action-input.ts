@@ -85,8 +85,11 @@ export function parseJsonObjectList<T>(value: unknown, label: string): T[] {
   return value.map((item) => parseJsonObject<T>(item, label));
 }
 
+// chat_event.event_index is a Postgres integer column.
+const MAX_EVENT_INDEX = 2_147_483_647;
+
 export function parseEventIndex(value: unknown): number {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > MAX_EVENT_INDEX) {
     throw new InvalidChatActionInputError("Invalid event index.");
   }
 

@@ -103,11 +103,12 @@ describe("chat server action input", () => {
     }
   });
 
-  it("requires a non-negative integer event index", () => {
+  it("requires an event index that fits the integer column", () => {
     assert.equal(parseEventIndex(0), 0);
     assert.equal(parseEventIndex(7), 7);
+    assert.equal(parseEventIndex(2_147_483_647), 2_147_483_647);
 
-    for (const value of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, "1", null, undefined]) {
+    for (const value of [-1, 2_147_483_648, Number.MAX_SAFE_INTEGER, 1.5, Number.NaN, Number.POSITIVE_INFINITY, "1", null, undefined]) {
       assert.throws(() => parseEventIndex(value), invalid("Invalid event index."));
     }
   });
