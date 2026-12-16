@@ -54,6 +54,11 @@ describe("proxy server-action bodies", () => {
     assert.equal(response.status, 400);
   });
 
+  it("leaves bodies over Next's 1 MB action limit to its 413 without parsing them", async () => {
+    const response = await proxy(actionRequest("x".repeat(1024 * 1024 + 1), "text/plain;charset=UTF-8"));
+    assert.equal(isPassThrough(response), true);
+  });
+
   it("passes multipart server-action bodies through without parsing them as JSON", async () => {
     const form = new FormData();
     form.append("0", '["$K1"]');

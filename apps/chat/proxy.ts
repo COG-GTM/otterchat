@@ -33,9 +33,15 @@ async function isDecodableActionBody(request: NextRequest) {
     return true;
   }
 
+  const body = await request.arrayBuffer();
+  // Next rejects bodies over its 1 MB server-action limit with a 413 before decoding, so skip parsing them.
+  if (body.byteLength > 1024 * 1024) {
+    return true;
+  }
+
   try {
     // Next decodes with Buffer#toString, which keeps a leading BOM that JSON.parse rejects.
-    JSON.parse(new TextDecoder("utf-8", { ignoreBOM: true }).decode(await request.arrayBuffer()));
+    JSON.parse(new TextDecoder("utf-8", { ignoreBOM: true }).decode(body));
     return true;
   } catch {
     return false;
