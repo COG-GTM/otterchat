@@ -12,20 +12,26 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
-import { assertChatMessageLength } from "@/lib/chat/limits";
+import { getChatMessageLengthError } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
 
 export async function createChatAction(input?: { readonly pendingUserMessage?: string }) {
   const viewer = await requireViewer();
 
-  if (input?.pendingUserMessage) {
-    assertChatMessageLength(input.pendingUserMessage);
+  const lengthError = input?.pendingUserMessage
+    ? getChatMessageLengthError(input.pendingUserMessage)
+    : null;
+
+  if (lengthError) {
+    return { error: lengthError, ok: false } as const;
   }
 
-  return createChat(viewer.id, {
+  const chat = await createChat(viewer.id, {
     pendingUserMessage: input?.pendingUserMessage,
   });
+
+  return { chat, ok: true } as const;
 }
 
 export async function saveChatSnapshotAction(input: {
@@ -51,13 +57,19 @@ export async function markChatPendingMessageAction(input: {
 }) {
   const viewer = await requireViewer();
 
-  assertChatMessageLength(input.message);
+  const lengthError = getChatMessageLengthError(input.message);
 
-  return markChatPendingMessage({
+  if (lengthError) {
+    return { error: lengthError, ok: false } as const;
+  }
+
+  const chat = await markChatPendingMessage({
     chatId: input.chatId,
     message: input.message,
     userId: viewer.id,
   });
+
+  return { chat, ok: true } as const;
 }
 
 export async function clearChatPendingMessageAction(chatId: string) {
