@@ -181,7 +181,7 @@ export function AgentChatShell({
     };
     desktop.addEventListener("change", closeOnDesktop);
 
-    if (!Capacitor.isPluginAvailable("DrawerBackButton")) {
+    if (desktop.matches || !Capacitor.isPluginAvailable("DrawerBackButton")) {
       return () => desktop.removeEventListener("change", closeOnDesktop);
     }
 
