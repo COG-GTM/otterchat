@@ -20,6 +20,16 @@ const OVERFLOW_DEPTH = 5000;
 const nestedArrays = (depth: number) => "[".repeat(depth) + "]".repeat(depth);
 const nestedObjects = (depth: number) => `[${'{"a":'.repeat(depth - 1)}1${"}".repeat(depth - 1)}]`;
 
+// Field i holds `depth` nested arrays around a "$<hex(i + 1)>" reference to field i + 1.
+function referenceChain(length: number, depth: number) {
+  const fields: Record<string, string> = {};
+  for (let i = 0; i < length; i++) {
+    fields[String(i)] = "[".repeat(depth) + `"$${(i + 1).toString(16)}"` + "]".repeat(depth);
+  }
+  fields[String(length)] = "1";
+  return fields;
+}
+
 function actionRequest(body: BodyInit, contentType?: string) {
   const headers: Record<string, string> = { "next-action": ACTION_ID };
   if (contentType) headers["content-type"] = contentType;
@@ -67,6 +77,21 @@ describe("proxy rejects server-action bodies nested deep enough to overflow deco
     await assertRejectedAsTooDeep(multipartActionRequest({ "0": '["$@zz"]', NaN: nestedArrays(OVERFLOW_DEPTH) }));
   });
 
+  it("rejects a chain of 1000 shallow multipart model fields that each reference the next ($1 -> $2 -> ...)", async () => {
+    await assertRejectedAsTooDeep(multipartActionRequest(referenceChain(1000, 1)));
+  });
+
+  it("rejects multipart fields whose bracket depth plus reference depth exceeds the limit", async () => {
+    await assertRejectedAsTooDeep(multipartActionRequest(referenceChain(200, 50)));
+  });
+
+  it("follows references written with JSON escapes (\\u0024 decodes to $)", async () => {
+    const fields = Object.fromEntries(
+      Object.entries(referenceChain(1000, 1)).map(([name, value]) => [name, value.replace('"$', '"\\u0024')]),
+    );
+    await assertRejectedAsTooDeep(multipartActionRequest(fields));
+  });
+
   it("rejects a multipart body it cannot parse, since its depth cannot be checked", async () => {
     const body = "--b\r\ncontent-disposition: form-data; name=\"0\"\r\n\r\n" + nestedArrays(OVERFLOW_DEPTH);
     await assertRejectedAsTooDeep(actionRequest(body, "multipart/form-data; boundary=b"));
@@ -101,6 +126,15 @@ describe("proxy passes legitimate server-action bodies through to Next", () => {
     const request = multipartActionRequest({ "0": '["$K1"]', "1_message": "[".repeat(OVERFLOW_DEPTH) });
     assert.equal(isPassThrough(await proxy(request)), true);
     assert.equal((await request.formData()).get("0"), '["$K1"]', "proxy must leave the body readable for Next's decoder");
+  });
+
+  it("passes a shallow multipart body with a few model references through", async () => {
+    assert.equal(isPassThrough(await proxy(multipartActionRequest(referenceChain(20, 3)))), true);
+  });
+
+  it("passes a multipart body with cyclic model references through without hanging", async () => {
+    const response = await proxy(multipartActionRequest({ "0": '["$1"]', "1": '["$0"]' }));
+    assert.equal(isPassThrough(response), true);
   });
 
   it("leaves malformed JSON to Next instead of rejecting it as too deep", async () => {
