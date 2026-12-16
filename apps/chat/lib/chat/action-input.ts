@@ -19,7 +19,7 @@ export const markChatPendingMessageInput = z.object({ chatId, message });
 export const appendChatEventInput = z.object({
   chatId,
   event,
-  eventIndex: z.number().int().nonnegative(),
+  eventIndex: z.number().int().nonnegative().max(2_147_483_647),
 });
 
 export const saveChatSessionStateInput = z.object({ chatId, session });

@@ -35,10 +35,11 @@ describe("appendChatEventInput (OTTERCHAT-1F)", () => {
     assertRejected(appendChatEventInput, { chatId, event: [], eventIndex: 0 });
   });
 
-  it("rejects a non-integer or negative eventIndex", () => {
+  it("rejects a non-integer, negative, or out-of-int4-range eventIndex", () => {
     assertRejected(appendChatEventInput, { chatId, event, eventIndex: "0" });
     assertRejected(appendChatEventInput, { chatId, event, eventIndex: 1.5 });
     assertRejected(appendChatEventInput, { chatId, event, eventIndex: -1 });
+    assertRejected(appendChatEventInput, { chatId, event, eventIndex: 2_147_483_648 });
   });
 
   it("rejects a missing, empty or non-string chatId", () => {
