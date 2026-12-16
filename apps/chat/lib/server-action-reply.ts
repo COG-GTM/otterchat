@@ -8,11 +8,15 @@ const BACKING_BLOB_REFERENCE = /^\$[AOoUSsLlGgMmVB]/;
 
 /** Returns the first `$<tag><id>` reference not backed by a Blob sent earlier in the body, if any. */
 export function findMissingBlobReference(formData: FormData): string | undefined {
+  // React reads the first field with a given name, so a later duplicate can't back a reference.
+  const seenKeys = new Set<string>();
   const blobKeys = new Set<string>();
   let missing: string | undefined;
   for (const [key, value] of formData.entries()) {
+    const isFirst = !seenKeys.has(key);
+    seenKeys.add(key);
     if (typeof value !== "string") {
-      blobKeys.add(key);
+      if (isFirst) blobKeys.add(key);
       continue;
     }
     try {

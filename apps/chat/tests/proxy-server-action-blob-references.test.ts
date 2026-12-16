@@ -64,6 +64,14 @@ describe("proxy rejects server-action multipart bodies whose blob references wou
     ]);
   });
 
+  it("returns 400 when a string field shadows a later Blob with the same name", async () => {
+    await assertRejected([
+      ["1", "not a blob"],
+      ["1", new Blob([new Uint8Array([1, 2])])],
+      ["0", '["$o1"]'],
+    ]);
+  });
+
   it('returns 400 for a missing "$B" blob reference', async () => {
     await assertRejected([["0", '["$B1"]']]);
   });
