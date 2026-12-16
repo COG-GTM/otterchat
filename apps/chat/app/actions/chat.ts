@@ -12,16 +12,14 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
-import { assertChatMessageLength } from "@/lib/chat/limits";
+import { assertValidChatMessage, assertValidOptionalChatMessage } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
 
 export async function createChatAction(input?: { readonly pendingUserMessage?: string }) {
   const viewer = await requireViewer();
 
-  if (input?.pendingUserMessage) {
-    assertChatMessageLength(input.pendingUserMessage);
-  }
+  assertValidOptionalChatMessage(input?.pendingUserMessage);
 
   return createChat(viewer.id, {
     pendingUserMessage: input?.pendingUserMessage,
@@ -51,7 +49,11 @@ export async function markChatPendingMessageAction(input: {
 }) {
   const viewer = await requireViewer();
 
-  assertChatMessageLength(input.message);
+  if (typeof input?.chatId !== "string") {
+    throw new Error("Invalid chat id.");
+  }
+
+  assertValidChatMessage(input.message);
 
   return markChatPendingMessage({
     chatId: input.chatId,
