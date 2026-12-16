@@ -20,10 +20,12 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 /**
  * True when `value` is plain JSON data (null, boolean, finite number, string,
- * array, plain object) with no cycles. Shared acyclic references are allowed.
+ * array, plain object) with no cycles. Shared acyclic references are allowed
+ * and validated once, so shared-reference DAGs are checked in linear time.
  */
 export function isJsonPlainData(value: unknown): boolean {
   const ancestors = new Set<object>();
+  const verified = new Set<object>();
 
   const visit = (node: unknown, depth: number): boolean => {
     if (node === null || typeof node === "string" || typeof node === "boolean") {
@@ -32,7 +34,13 @@ export function isJsonPlainData(value: unknown): boolean {
     if (typeof node === "number") {
       return Number.isFinite(node);
     }
-    if (typeof node !== "object" || depth > MAX_DEPTH || ancestors.has(node)) {
+    if (typeof node !== "object") {
+      return false;
+    }
+    if (verified.has(node)) {
+      return true;
+    }
+    if (depth > MAX_DEPTH || ancestors.has(node)) {
       return false;
     }
 
@@ -46,6 +54,9 @@ export function isJsonPlainData(value: unknown): boolean {
       ? node.every((item) => visit(item, depth + 1))
       : Object.values(node).every((item) => item === undefined || visit(item, depth + 1));
     ancestors.delete(node);
+    if (ok) {
+      verified.add(node);
+    }
     return ok;
   };
 

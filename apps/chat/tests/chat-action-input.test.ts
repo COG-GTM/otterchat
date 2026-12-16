@@ -81,6 +81,16 @@ describe("chat server action input rejects cyclic payloads before jsonb writes (
     assert.equal(parsed.events.length, 2);
     assert.doesNotThrow(() => JSON.stringify(parsed.events));
   });
+
+  it("validates a deeply shared-reference DAG in linear time instead of re-walking every path", { timeout: 2000 }, () => {
+    let node: Record<string, unknown> = { leaf: true };
+    for (let i = 0; i < 60; i++) {
+      node = { left: node, right: node };
+    }
+    const started = performance.now();
+    parseAppendChatEventInput({ chatId: "c1", event: node, eventIndex: 0 });
+    assert.ok(performance.now() - started < 500);
+  });
 });
 
 describe("app/actions/chat.ts validates input before touching the database", () => {
