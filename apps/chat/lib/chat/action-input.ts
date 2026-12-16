@@ -3,7 +3,8 @@ import { z } from "zod";
 
 // Server actions are public POST endpoints, so their arguments must be checked at runtime.
 const chatId = z.string().min(1);
-const objectValue = (value: unknown) => typeof value === "object" && value !== null;
+const objectValue = (value: unknown) =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 const event = z.custom<HandleMessageStreamEvent>(objectValue);
 const session = z.custom<SessionState>(objectValue);
 
