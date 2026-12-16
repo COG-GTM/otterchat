@@ -29,7 +29,8 @@ export async function proxy(request: NextRequest) {
 // always a top-level JSON array. Next passes whatever it decodes to `action.apply(null, args)`, so a
 // primitive or null body throws an unhandled 500 (OTTERCHAT-1A, OTTERCHAT-19). Multipart bodies and
 // urlencoded ones (which Next 404s without decoding) pass through untouched, as do bodies over Next's
-// default 1 MB `serverActions.bodySizeLimit`, which Next rejects with a 413 before decoding.
+// default 1 MB `serverActions.bodySizeLimit`, which Next rejects ("Body exceeded 1 MB limit") before
+// decoding, as it did before this check.
 const SERVER_ACTION_BODY_SIZE_LIMIT = 1024 * 1024;
 
 async function hasArgumentListBody(request: NextRequest) {
