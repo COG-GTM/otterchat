@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 
+import { dropExpectedChatErrors } from "./lib/chat/errors";
 import { isSentryEnabled } from "./lib/sentry-enabled";
 
 Sentry.init({
@@ -9,4 +10,5 @@ Sentry.init({
   tracesSampleRate: 1,
   enableLogs: true,
   dataCollection: {},
+  beforeSend: dropExpectedChatErrors,
 });
