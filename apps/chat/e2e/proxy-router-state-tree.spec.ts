@@ -24,5 +24,6 @@ test.describe("router state tree header", () => {
     const stateTree = encodeURIComponent(JSON.stringify(["", { children: ["chat", {}] }]));
     const response = await request.get(CHAT_PATH, { headers: { RSC: "1", "Next-Router-State-Tree": stateTree } });
     expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("text/x-component");
   });
 });
