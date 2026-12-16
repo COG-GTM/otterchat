@@ -92,6 +92,18 @@ describe("proxy rejects server-action bodies nested deep enough to overflow deco
     await assertRejectedAsTooDeep(multipartActionRequest(fields));
   });
 
+  it("rejects a chain of 1000 bare top-level references (\"$1\" -> \"$2\" -> ...) with no brackets at all", async () => {
+    await assertRejectedAsTooDeep(multipartActionRequest(referenceChain(1000, 0)));
+  });
+
+  it("checks the first value of a duplicated model field, which is the one React decodes", async () => {
+    const form = new FormData();
+    form.append("1", nestedArrays(OVERFLOW_DEPTH));
+    form.append("1", "1");
+    form.append("0", '["$1"]');
+    await assertRejectedAsTooDeep(actionRequest(form));
+  });
+
   it("rejects a multipart body it cannot parse, since its depth cannot be checked", async () => {
     const body = "--b\r\ncontent-disposition: form-data; name=\"0\"\r\n\r\n" + nestedArrays(OVERFLOW_DEPTH);
     await assertRejectedAsTooDeep(actionRequest(body, "multipart/form-data; boundary=b"));

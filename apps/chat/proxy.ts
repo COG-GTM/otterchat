@@ -46,56 +46,56 @@ async function shouldRejectActionBody(request: NextRequest) {
   }
   const models = new Map<string, string>();
   for (const [name, value] of form) {
-    if (!name.includes("_") && typeof value === "string") models.set(name, value);
+    // React's getChunk reads FormData#get, i.e. the first value of a duplicated field.
+    if (!name.includes("_") && typeof value === "string" && !models.has(name)) models.set(name, value);
   }
   return modelDepthExceeds(models, MAX_ACTION_BODY_DEPTH);
 }
 
-type ModelScan = { depth: number; refs: [depth: number, key: string][] };
+type ModelScan = { depth: number; refs: Map<string, number> };
 
 // React revives a "$<hex>" string (optionally after a one-character type tag) by recursing into
-// the multipart field String(parseInt(hex, 16)) on the same stack, so a model's effective depth is
-// its bracket depth plus that of every field it references. Iterative, so the check can't overflow.
+// the multipart field String(parseInt(hex, 16)) on the same stack, starting from field "0". Each
+// hop costs one level on top of the depth it appears at; a field already revived (or still on the
+// stack, for cycles) is not recursed into again, so a depth-first walk from "0" mirrors React.
+// Iterative, so the check itself can't overflow.
 function modelDepthExceeds(models: Map<string, string>, limit: number) {
   const scans = new Map<string, ModelScan>();
   for (const [key, text] of models) {
-    const scan = scanModel(text, limit);
+    const scan = scanModel(text, limit, models);
     if (!scan) return true;
     scans.set(key, scan);
   }
+  if (!scans.has("0")) return false;
 
   const totals = new Map<string, number>();
-  for (const root of scans.keys()) {
-    if (totals.has(root)) continue;
-    const stack: [key: string, nextRef: number][] = [[root, 0]];
-    const onStack = new Set([root]);
-    while (stack.length > 0) {
-      const frame = stack[stack.length - 1];
-      const scan = scans.get(frame[0])!;
-      const ref = scan.refs[frame[1]]?.[1];
-      if (ref !== undefined) {
-        frame[1]++;
-        if (scans.has(ref) && !totals.has(ref) && !onStack.has(ref)) {
-          stack.push([ref, 0]);
-          onStack.add(ref);
-        }
-        continue;
+  const stack: [key: string, refs: Iterator<string>][] = [["0", scans.get("0")!.refs.keys()]];
+  const visited = new Set(["0"]);
+  while (stack.length > 0) {
+    const [key, refs] = stack[stack.length - 1];
+    const next = refs.next();
+    if (!next.done) {
+      if (!visited.has(next.value)) {
+        visited.add(next.value);
+        stack.push([next.value, scans.get(next.value)!.refs.keys()]);
       }
-      let depth = scan.depth;
-      for (const [at, key] of scan.refs) depth = Math.max(depth, at + (totals.get(key) ?? 0));
-      if (depth > limit) return true;
-      totals.set(frame[0], depth);
-      onStack.delete(frame[0]);
-      stack.pop();
+      continue;
     }
+    const scan = scans.get(key)!;
+    let depth = scan.depth;
+    for (const [ref, at] of scan.refs) depth = Math.max(depth, at + 1 + (totals.get(ref) ?? 0));
+    if (depth > limit) return true;
+    totals.set(key, depth);
+    stack.pop();
   }
   return false;
 }
 
-// Scans bracket depth outside JSON strings and collects "$..." references; malformed JSON is left
-// to Next. Returns null as soon as the bracket depth alone exceeds the limit.
-function scanModel(text: string, limit: number): ModelScan | null {
-  const scan: ModelScan = { depth: 0, refs: [] };
+// Scans bracket depth outside JSON strings and records, per referenced field that exists, the
+// deepest point it is referenced from; malformed JSON is left to Next. Returns null as soon as
+// the bracket depth alone exceeds the limit.
+function scanModel(text: string, limit: number, models: Map<string, string>): ModelScan | null {
+  const scan: ModelScan = { depth: 0, refs: new Map() };
   let depth = 0;
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
@@ -111,7 +111,9 @@ function scanModel(text: string, limit: number): ModelScan | null {
         } catch {}
       }
       if (value[0] === "$" && value[1] !== "$") {
-        scan.refs.push([depth, String(parseInt(value.slice(1), 16))], [depth, String(parseInt(value.slice(2), 16))]);
+        for (const key of [String(parseInt(value.slice(1), 16)), String(parseInt(value.slice(2), 16))]) {
+          if (models.has(key) && !(scan.refs.get(key)! >= depth)) scan.refs.set(key, depth);
+        }
       }
     } else if (char === "[" || char === "{") {
       if (++depth > limit) return null;
