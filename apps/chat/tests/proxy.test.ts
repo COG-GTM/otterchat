@@ -54,7 +54,7 @@ describe("proxy server-action bodies", () => {
     assert.equal(response.status, 400);
   });
 
-  it("leaves bodies over Next's 1 MB action limit to its 413 without parsing them", async () => {
+  it("leaves bodies over Next's 1 MB action limit to its own size-limit error without parsing them", async () => {
     const response = await proxy(actionRequest("x".repeat(1024 * 1024 + 1), "text/plain;charset=UTF-8"));
     assert.equal(isPassThrough(response), true);
   });

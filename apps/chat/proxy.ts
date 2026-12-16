@@ -34,7 +34,7 @@ async function isDecodableActionBody(request: NextRequest) {
   }
 
   const body = await request.arrayBuffer();
-  // Next rejects bodies over its 1 MB server-action limit with a 413 before decoding, so skip parsing them.
+  // Next rejects bodies over its 1 MB server-action limit itself ("Body exceeded 1 MB limit"), so skip parsing them.
   if (body.byteLength > 1024 * 1024) {
     return true;
   }
