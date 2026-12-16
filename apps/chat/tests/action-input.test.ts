@@ -47,6 +47,25 @@ describe("chat server action input", () => {
     );
   });
 
+  it("accepts the literal text \\u0000, which is not a NUL character", () => {
+    const event = { text: "escape it as \\u0000" };
+    assert.equal(parseJsonObject(event, "event"), event);
+  });
+
+  it("rejects NUL characters in nested values and keys", () => {
+    for (const value of [{ parts: [{ text: "a\u0000" }] }, { ["k\u0000"]: 1 }]) {
+      assert.throws(() => parseJsonObject(value, "session"), invalid("Invalid session."));
+    }
+  });
+
+  it("checks shared references once instead of expanding them", () => {
+    let node: Record<string, unknown> = { text: "leaf" };
+    for (let depth = 0; depth < 64; depth += 1) {
+      node = { left: node, right: node };
+    }
+    assert.equal(parseJsonObject(node, "session"), node);
+  });
+
   it("rejects a null or non-object request body", () => {
     for (const value of [null, undefined, "x", 1, []]) {
       assert.throws(() => parseActionInput(value), invalid("Invalid request."));
