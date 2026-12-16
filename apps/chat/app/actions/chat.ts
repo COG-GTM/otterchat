@@ -19,7 +19,7 @@ import { getSetupStatus } from "@/lib/setup";
 export async function createChatAction(input?: { readonly pendingUserMessage?: string }) {
   const viewer = await requireViewer();
 
-  if (input?.pendingUserMessage) {
+  if (input?.pendingUserMessage !== undefined) {
     assertChatMessageLength(input.pendingUserMessage);
   }
 
