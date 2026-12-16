@@ -1,5 +1,9 @@
 export const MAX_CHAT_MESSAGE_CHARS = 8000;
 
+export class ChatMessageTooLongError extends Error {
+  override readonly name = "ChatMessageTooLongError";
+}
+
 export function getChatMessageLength(message: string) {
   return Array.from(message).length;
 }
@@ -16,6 +20,6 @@ export function assertChatMessageLength(message: string) {
   const error = getChatMessageLengthError(message);
 
   if (error) {
-    throw new Error(error);
+    throw new ChatMessageTooLongError(error);
   }
 }
