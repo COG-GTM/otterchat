@@ -2,10 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { parseAndValidateFlightRouterState } from "next/dist/server/app-render/parse-and-validate-flight-router-state.js";
 
 // RSC requests carry the client router state in `Next-Router-State-Tree`. The renderer parses it with
-// this same validator (skipping PPR prefetches, which ignore it) and throws on a malformed value, which
-// surfaces as a 500 and a Sentry alert. A malformed header is a client error, so reject it with a 400.
+// this same validator and throws on a malformed value, which surfaces as a 500 and a Sentry alert.
+// A malformed header is a client error, so reject it with a 400.
 function hasInvalidRouterStateTree(headers: Headers) {
-  if (headers.get("rsc") !== "1" || headers.get("next-router-prefetch") === "1") return false;
+  if (headers.get("rsc") !== "1") return false;
   const stateTree = headers.get("next-router-state-tree");
   if (stateTree === null) return false;
   try {

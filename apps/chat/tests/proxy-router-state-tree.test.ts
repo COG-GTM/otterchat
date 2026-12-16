@@ -88,11 +88,14 @@ describe("proxy rejects malformed Next-Router-State-Tree headers with 400 instea
     assert.ok(passesThrough(proxy(request({ rsc: "1" }))));
   });
 
-  it("ignores the router state tree when the renderer does (non-RSC requests and PPR prefetches)", () => {
+  it("returns 400 for RSC prefetches with a malformed router state tree", () => {
+    const prefetch = request({ rsc: "1", "next-router-prefetch": "1", "next-router-state-tree": "not-a-router-state" });
+    assert.equal(proxy(prefetch).status, 400);
+  });
+
+  it("ignores the router state tree on non-RSC requests, like the renderer does", () => {
     assert.ok(passesThrough(proxy(request({ "next-router-state-tree": "not-a-router-state" }))));
     assert.ok(passesThrough(proxy(request({ rsc: "0", "next-router-state-tree": "not-a-router-state" }))));
-    const prefetch = request({ rsc: "1", "next-router-prefetch": "1", "next-router-state-tree": "not-a-router-state" });
-    assert.ok(passesThrough(proxy(prefetch)));
   });
 });
 
