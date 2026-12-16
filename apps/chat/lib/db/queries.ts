@@ -3,7 +3,11 @@ import { and, asc, desc, eq, gte, lt, or, sql } from "drizzle-orm";
 import type { HandleMessageStreamEvent, SessionState } from "eve/client";
 import { isChatTurnSettledEvent } from "@/lib/chat/events";
 import type { ActiveChat, ChatListItem, ChatListPage } from "@/lib/chat/types";
-import { createFallbackTitle, DEFAULT_CHAT_TITLE } from "@/lib/chat/title";
+import {
+  createFallbackTitle,
+  DEFAULT_CHAT_TITLE,
+  preparePendingUserMessage,
+} from "@/lib/chat/title";
 import { chat, chatEvent } from "@/lib/db/schema";
 import { db } from "@/lib/db/client";
 
@@ -84,15 +88,15 @@ export async function createChat(
     readonly pendingUserMessage?: string;
   } = {},
 ) {
-  const pendingMessage = pendingUserMessage?.trim();
+  const { message: pendingMessage, title } = preparePendingUserMessage(pendingUserMessage);
   const pendingMessageCreatedAt = pendingMessage ? new Date() : null;
   const [row] = await db
     .insert(chat)
     .values({
       id: randomUUID(),
-      pendingUserMessage: pendingMessage || null,
+      pendingUserMessage: pendingMessage,
       pendingUserMessageCreatedAt: pendingMessageCreatedAt,
-      title: pendingMessage ? createFallbackTitle(pendingMessage) : DEFAULT_CHAT_TITLE,
+      title,
       userId,
     })
     .returning({
@@ -215,7 +219,7 @@ export async function markChatPendingMessage({
   readonly message: string;
   readonly userId: string;
 }) {
-  const pendingMessage = message.trim();
+  const { message: pendingMessage, title: fallbackTitle } = preparePendingUserMessage(message);
 
   if (!pendingMessage) {
     throw new Error("Message cannot be empty.");
@@ -229,7 +233,7 @@ export async function markChatPendingMessage({
       title: sql<string>`
         case
           when ${chat.title} = ${DEFAULT_CHAT_TITLE}
-          then ${createFallbackTitle(pendingMessage)}
+          then ${fallbackTitle}
           else ${chat.title}
         end
       `,

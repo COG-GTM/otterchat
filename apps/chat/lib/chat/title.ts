@@ -16,3 +16,13 @@ export function createFallbackTitle(input: string) {
 function truncateTitle(title: string) {
   return title.length > 72 ? `${title.slice(0, 69).trimEnd()}...` : title;
 }
+
+export function preparePendingUserMessage(input: string | undefined) {
+  // Postgres text columns cannot store U+0000, so drop it before persisting.
+  const message = input?.replaceAll("\u0000", "").trim() || null;
+
+  return {
+    message,
+    title: message ? createFallbackTitle(message) : DEFAULT_CHAT_TITLE,
+  };
+}
