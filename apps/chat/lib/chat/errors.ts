@@ -14,6 +14,7 @@ export class ChatNotFoundError extends Error {
 export type DroppedChatErrorAttributes = {
   readonly transaction?: string;
   readonly requestPath?: string;
+  readonly operation?: string;
 };
 
 // Keeps ChatNotFoundError out of Sentry issues/alerts, but hands each drop to
@@ -33,6 +34,8 @@ export function dropExpectedChatErrors(
   reportDropped?.({
     transaction: event.transaction,
     requestPath: typeof requestPath === "string" ? requestPath.split("?")[0] : undefined,
+    // Innermost frame is the throwing query (e.g. markChatPendingMessage, saveChatSnapshot).
+    operation: event.exception?.values?.at(-1)?.stacktrace?.frames?.at(-1)?.function,
   });
   return null;
 }

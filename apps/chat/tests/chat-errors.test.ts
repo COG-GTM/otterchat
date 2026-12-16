@@ -54,7 +54,18 @@ describe("dropExpectedChatErrors", () => {
 
   it("reports each dropped event with its transaction and request path", () => {
     const event: ErrorEvent = {
-      ...errorEvent(CHAT_NOT_FOUND_ERROR_NAME, "Chat not found."),
+      exception: {
+        values: [
+          {
+            type: CHAT_NOT_FOUND_ERROR_NAME,
+            value: "Chat not found.",
+            stacktrace: {
+              frames: [{ function: "markChatPendingMessageAction" }, { function: "markChatPendingMessage" }],
+            },
+          },
+        ],
+      },
+      type: undefined,
       transaction: "POST /chat/[id]",
       contexts: { nextjs: { request_path: "/chat/7281464c-37cb-42df-8325-bd35c528d964?ref=abc" } },
     };
@@ -64,6 +75,7 @@ describe("dropExpectedChatErrors", () => {
       {
         transaction: "POST /chat/[id]",
         requestPath: "/chat/7281464c-37cb-42df-8325-bd35c528d964",
+        operation: "markChatPendingMessage",
       },
     ]);
   });
