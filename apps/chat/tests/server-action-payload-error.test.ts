@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { createRequire, registerHooks } from "node:module";
 import { describe, it } from "node:test";
+
+import type { ErrorEvent } from "@sentry/nextjs";
 
 import { isMalformedServerActionPayloadError } from "../lib/server-action-payload-error.ts";
 
@@ -105,16 +107,69 @@ describe("isMalformedServerActionPayloadError", () => {
   });
 });
 
-describe("instrumentation.ts onRequestError", () => {
-  const source = readFileSync(new URL("../instrumentation.ts", import.meta.url), "utf8");
+// Node's ESM loader only sees part of @sentry/nextjs's CJS exports (withScope
+// and flush are missing), so expose its full require() exports to instrumentation.ts.
+const require = createRequire(import.meta.url);
+const sentryExports: Record<string, unknown> = require("@sentry/nextjs");
+const SENTRY_URL = "test:@sentry/nextjs";
+(globalThis as { __sentryExports?: unknown }).__sentryExports = sentryExports;
+registerHooks({
+  resolve: (specifier, context, nextResolve) =>
+    specifier === "@sentry/nextjs" ? { url: SENTRY_URL, shortCircuit: true } : nextResolve(specifier, context),
+  load: (url, context, nextLoad) =>
+    url === SENTRY_URL
+      ? {
+          format: "module",
+          shortCircuit: true,
+          source: Object.keys(sentryExports)
+            .filter((name) => /^[A-Za-z_$][\w$]*$/.test(name) && name !== "default")
+            .map((name) => `export const ${name} = globalThis.__sentryExports.${name};`)
+            .join("\n"),
+        }
+      : nextLoad(url, context),
+});
 
-  it("downgrades malformed server action payloads to one grouped Sentry warning", () => {
-    assert.match(source, /isMalformedServerActionPayloadError\(error, context\.routeType\)/);
-    assert.match(source, /scope\.setLevel\("warning"\)/);
-    assert.match(source, /scope\.setFingerprint\(\["malformed-server-action-payload"\]\)/);
+describe("instrumentation.ts onRequestError", async () => {
+  const Sentry = await import("@sentry/nextjs");
+  const { onRequestError } = await import("../instrumentation.ts");
+
+  const events: ErrorEvent[] = [];
+  Sentry.init({
+    dsn: "https://public@o0.ingest.sentry.io/0",
+    beforeSend(event) {
+      events.push(event);
+      return null;
+    },
   });
 
-  it("still reports every other request error through Sentry.captureRequestError", () => {
-    assert.match(source, /if \(!isMalformedServerActionPayloadError[\s\S]*?Sentry\.captureRequestError\(error, request, context\);\s*return;/);
+  const request = { path: "/index", method: "POST", headers: {} };
+  const actionContext = {
+    routerKind: "App Router",
+    routePath: "/",
+    routeType: "action",
+    renderSource: "react-server-components-payload",
+    revalidateReason: undefined,
+  } as const;
+
+  async function capture(error: Error) {
+    events.length = 0;
+    onRequestError(error, request, actionContext);
+    await Sentry.flush(2000);
+    assert.equal(events.length, 1);
+    return events[0];
+  }
+
+  it("captures malformed server action payloads as one grouped warning", async () => {
+    const first = await capture(typedArrayPartMissing());
+    const second = await capture(invalidForwardReference());
+    assert.equal(first.level, "warning");
+    assert.deepEqual(first.fingerprint, ["malformed-server-action-payload"]);
+    assert.deepEqual(second.fingerprint, first.fingerprint);
+  });
+
+  it("still captures app errors as ungrouped errors", async () => {
+    const event = await capture(thrownByAction());
+    assert.equal(event.level, "error");
+    assert.equal(event.fingerprint, undefined);
   });
 });
