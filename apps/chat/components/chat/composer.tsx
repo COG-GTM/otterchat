@@ -168,7 +168,7 @@ export function ChatComposer({
         disabled={textareaDisabled}
         id={composerId}
         maxLength={maxLength}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => onChange(event.target.value.replaceAll("\u0000", ""))}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         ref={textareaRef}
