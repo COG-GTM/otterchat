@@ -1,8 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import type { Instrumentation } from "next";
 
-import { isMalformedServerActionBody } from "./lib/request-error";
-
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     await import("./sentry.server.config");
@@ -14,7 +12,11 @@ export async function register() {
 }
 
 export const onRequestError: Instrumentation.onRequestError = (error, request, context) => {
-  if (isMalformedServerActionBody(error, context)) return;
+  // React's server-action reply decoder rejects with this when the body references parts it never
+  // sent (truncated or hand-crafted payloads, e.g. scanners). No action code runs, so skip Sentry.
+  if (context.routeType === "action" && error instanceof Error && error.message === "Connection closed.") {
+    return;
+  }
 
   Sentry.captureRequestError(error, request, context);
 };
