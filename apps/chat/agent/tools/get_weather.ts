@@ -6,7 +6,7 @@ type Reading = { condition: string; temperatureF: number };
 
 const DEFAULT_READING: Reading = { condition: "Sunny", temperatureF: 72 };
 
-const readings: Record<string, Reading> = {};
+const readings: Record<string, Reading> = Object.create(null);
 
 // the runtime tool name is the filename (snake_case ASCII)
 export default defineTool({

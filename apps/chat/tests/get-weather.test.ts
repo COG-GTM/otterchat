@@ -18,6 +18,12 @@ describe("get_weather tool", () => {
     assert.equal(typeof result.temperatureF, "number");
   });
 
+  it("falls back to the default reading for Object.prototype keys like constructor and __proto__", async () => {
+    for (const city of ["constructor", "__proto__", "toString", "hasOwnProperty"]) {
+      assert.deepEqual(await getWeather.execute({ city }, ctx), { city, condition: "Sunny", temperatureF: 72 });
+    }
+  });
+
   it("handles mixed-case city names without throwing", async () => {
     await assert.doesNotReject(async () => getWeather.execute({ city: "nEw YoRk" }, ctx));
   });
