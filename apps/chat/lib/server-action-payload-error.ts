@@ -26,7 +26,10 @@ export function isMalformedServerActionPayloadError(
     return false;
   }
 
-  const frames = error.stack.split("\n").filter((line) => /^\s+at /.test(line));
+  // The stack starts with the message, which can quote multiline payload text.
+  const header = String(error);
+  const trace = error.stack.startsWith(header) ? error.stack.slice(header.length) : error.stack;
+  const frames = trace.split("\n").filter((line) => /^\s+at /.test(line));
   return (
     frames.some((frame) => NEXT_RUNTIME_FRAME.test(frame)) &&
     !frames.some((frame) => APP_BUILD_FRAME.test(frame))

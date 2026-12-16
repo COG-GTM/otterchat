@@ -132,6 +132,18 @@ describe("isMalformedServerActionPayloadError", () => {
     assert.equal(isMalformedServerActionPayloadError(quotedPayload, "action"), true);
   });
 
+  it("ignores fake app frames quoted from a multiline payload in the message", () => {
+    let quotedFrame: unknown;
+    try {
+      JSON.parse("[1,\n    at /.next/x");
+    } catch (error) {
+      quotedFrame = error;
+    }
+    assert.ok(quotedFrame instanceof SyntaxError);
+    quotedFrame.stack = `${String(quotedFrame)}\n    at JSON.parse (<anonymous>)\n    at tw (${NEXT_RUNTIME}:11:89033)`;
+    assert.equal(isMalformedServerActionPayloadError(quotedFrame, "action"), true);
+  });
+
   it("does not match Next paths that only appear in the error message", () => {
     const error = errorWithStack(new Error(`failed to load ${NEXT_RUNTIME}`), [
       `n (${APP_CHUNK}:2:1282)`,
