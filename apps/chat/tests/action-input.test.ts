@@ -56,6 +56,31 @@ describe("chat server action input validation", () => {
     );
   });
 
+  it("rejects shared-reference payloads that expand exponentially, without stalling", () => {
+    let node: unknown = { leaf: true };
+    for (let depth = 0; depth < 64; depth += 1) {
+      node = [node, node];
+    }
+
+    const startedAt = performance.now();
+    assert.throws(
+      () => parseAppendChatEventInput({ chatId, event: { node }, eventIndex: 0 }),
+      invalid,
+    );
+    assert.ok(performance.now() - startedAt < 2000);
+  });
+
+  it("shares the expansion budget across every event in a snapshot", () => {
+    let node: unknown = { leaf: true };
+    for (let depth = 0; depth < 16; depth += 1) {
+      node = [node, node];
+    }
+
+    const events = Array.from({ length: 8 }, () => ({ node }));
+    assert.throws(() => parseChatSnapshotInput({ chatId, events, session }), invalid);
+    assert.doesNotThrow(() => parseChatSnapshotInput({ chatId, events: events.slice(0, 1), session }));
+  });
+
   it("accepts well-formed payloads, including shared (non-circular) references", () => {
     const shared = { text: "same" };
     const sharedEvent = { a: shared, b: [shared], optional: undefined };

@@ -4,9 +4,14 @@ export const INVALID_CHAT_PAYLOAD = "Invalid chat payload.";
 
 type JsonObject = Record<string, unknown>;
 
-// Server actions decode React Flight replies, which can carry circular references and
-// values JSON.stringify rejects; drizzle jsonb columns would throw on them mid-write.
-function isJsonSerializable(value: unknown, ancestors: Set<object>): boolean {
+// Server actions decode React Flight replies, which can carry circular references, shared
+// references that expand exponentially when serialized, and values JSON.stringify rejects;
+// drizzle jsonb columns would throw or stall on them mid-write.
+const MAX_JSON_NODES = 200_000;
+
+type WalkState = { ancestors: Set<object>; remainingNodes: number };
+
+function isJsonSerializable(value: unknown, state: WalkState): boolean {
   if (typeof value === "bigint" || typeof value === "symbol" || typeof value === "function") {
     return false;
   }
@@ -15,24 +20,26 @@ function isJsonSerializable(value: unknown, ancestors: Set<object>): boolean {
     return true;
   }
 
-  if (ancestors.has(value)) {
+  state.remainingNodes -= 1;
+
+  if (state.remainingNodes < 0 || state.ancestors.has(value)) {
     return false;
   }
 
-  ancestors.add(value);
+  state.ancestors.add(value);
   const children = Array.isArray(value) ? value : Object.values(value);
-  const serializable = children.every((child) => isJsonSerializable(child, ancestors));
-  ancestors.delete(value);
+  const serializable = children.every((child) => isJsonSerializable(child, state));
+  state.ancestors.delete(value);
 
   return serializable;
 }
 
-function readJsonObject(value: unknown): JsonObject {
+function readJsonObject(value: unknown, state: WalkState): JsonObject {
   if (
     value === null ||
     typeof value !== "object" ||
     Array.isArray(value) ||
-    !isJsonSerializable(value, new Set())
+    !isJsonSerializable(value, state)
   ) {
     throw new Error(INVALID_CHAT_PAYLOAD);
   }
@@ -56,12 +63,12 @@ export function parseChatId(value: unknown): string {
   return value;
 }
 
-function parseEvents(value: unknown): HandleMessageStreamEvent[] {
+function parseEvents(value: unknown, state: WalkState): HandleMessageStreamEvent[] {
   if (!Array.isArray(value)) {
     throw new Error(INVALID_CHAT_PAYLOAD);
   }
 
-  return value.map((event) => readJsonObject(event) as unknown as HandleMessageStreamEvent);
+  return value.map((event) => readJsonObject(event, state) as unknown as HandleMessageStreamEvent);
 }
 
 export function parseCreateChatInput(value: unknown): { pendingUserMessage?: string } {
@@ -98,7 +105,7 @@ export function parseAppendChatEventInput(value: unknown) {
 
   return {
     chatId: parseChatId(input.chatId),
-    event: readJsonObject(input.event) as unknown as HandleMessageStreamEvent,
+    event: readJsonObject(input.event, { ancestors: new Set(), remainingNodes: MAX_JSON_NODES }) as unknown as HandleMessageStreamEvent,
     eventIndex,
   };
 }
@@ -108,16 +115,17 @@ export function parseChatSessionInput(value: unknown) {
 
   return {
     chatId: parseChatId(input.chatId),
-    session: readJsonObject(input.session) as unknown as SessionState,
+    session: readJsonObject(input.session, { ancestors: new Set(), remainingNodes: MAX_JSON_NODES }) as unknown as SessionState,
   };
 }
 
 export function parseChatSnapshotInput(value: unknown) {
   const input = readInput(value);
+  const state: WalkState = { ancestors: new Set(), remainingNodes: MAX_JSON_NODES };
 
   return {
     chatId: parseChatId(input.chatId),
-    events: parseEvents(input.events),
-    session: readJsonObject(input.session) as unknown as SessionState,
+    events: parseEvents(input.events, state),
+    session: readJsonObject(input.session, state) as unknown as SessionState,
   };
 }
