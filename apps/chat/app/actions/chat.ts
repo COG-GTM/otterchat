@@ -19,13 +19,13 @@ import { getSetupStatus } from "@/lib/setup";
 export async function createChatAction(input?: { readonly pendingUserMessage?: string }) {
   const viewer = await requireViewer();
 
-  if (input?.pendingUserMessage) {
-    assertChatMessageLength(input.pendingUserMessage);
+  const pendingUserMessage = input?.pendingUserMessage;
+
+  if (pendingUserMessage !== undefined) {
+    assertChatMessageLength(pendingUserMessage);
   }
 
-  return createChat(viewer.id, {
-    pendingUserMessage: input?.pendingUserMessage,
-  });
+  return createChat(viewer.id, { pendingUserMessage });
 }
 
 export async function saveChatSnapshotAction(input: {
