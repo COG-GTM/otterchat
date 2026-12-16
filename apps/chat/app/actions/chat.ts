@@ -12,11 +12,13 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
+import { parseCreateChatInput, parsePendingMessageInput } from "@/lib/chat/action-input";
 import { assertChatMessageLength } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
 
-export async function createChatAction(input?: { readonly pendingUserMessage?: string }) {
+export async function createChatAction(rawInput?: { readonly pendingUserMessage?: string }) {
+  const input = parseCreateChatInput(rawInput);
   const viewer = await requireViewer();
 
   if (input?.pendingUserMessage) {
@@ -45,10 +47,11 @@ export async function saveChatSnapshotAction(input: {
   return { ok: true };
 }
 
-export async function markChatPendingMessageAction(input: {
+export async function markChatPendingMessageAction(rawInput: {
   readonly chatId: string;
   readonly message: string;
 }) {
+  const input = parsePendingMessageInput(rawInput);
   const viewer = await requireViewer();
 
   assertChatMessageLength(input.message);
