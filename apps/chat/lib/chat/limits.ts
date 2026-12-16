@@ -19,3 +19,21 @@ export function assertChatMessageLength(message: string) {
     throw new Error(error);
   }
 }
+
+export function parseOptionalChatMessage(value: unknown, field: string): string | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+
+  return parseChatMessage(value, field);
+}
+
+export function parseChatMessage(value: unknown, field: string): string {
+  if (typeof value !== "string") {
+    throw new Error(`${field} must be a string.`);
+  }
+
+  assertChatMessageLength(value);
+
+  return value;
+}
