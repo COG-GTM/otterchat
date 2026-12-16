@@ -12,6 +12,7 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
+import { validateSkipAuthorizationEvents } from "@/lib/chat/authorization-events";
 import { assertChatMessageLength } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
@@ -77,13 +78,20 @@ export async function skipChatAuthorizationAction(input: {
   readonly session: SessionState;
 }) {
   const viewer = await requireViewer();
+  const validation = validateSkipAuthorizationEvents(input.events);
 
-  return skipChatAuthorization({
+  if (!validation.ok) {
+    return validation;
+  }
+
+  const result = await skipChatAuthorization({
     chatId: input.chatId,
-    events: input.events,
+    events: validation.events,
     session: input.session,
     userId: viewer.id,
   });
+
+  return { ok: true as const, ...result };
 }
 
 export async function appendChatEventAction(input: {

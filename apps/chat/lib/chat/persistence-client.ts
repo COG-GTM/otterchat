@@ -138,7 +138,15 @@ export async function skipClientChatAuthorization(
     readonly session: SessionState;
   },
 ) {
-  return storageMode === "browser"
-    ? skipLocalChatAuthorization(input)
-    : skipChatAuthorizationAction(input);
+  if (storageMode === "browser") {
+    return skipLocalChatAuthorization(input);
+  }
+
+  const result = await skipChatAuthorizationAction(input);
+
+  if (!result.ok) {
+    throw new Error(result.error);
+  }
+
+  return result;
 }
