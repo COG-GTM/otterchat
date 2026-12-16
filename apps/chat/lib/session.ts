@@ -1,3 +1,5 @@
+import * as Sentry from "@sentry/nextjs";
+
 import { auth } from "@/lib/auth";
 import type { SetupStatus, Viewer } from "@/lib/chat/types";
 import { getSetupStatus } from "@/lib/setup";
@@ -33,7 +35,10 @@ export async function getServerViewer(setupStatus?: SetupStatus): Promise<Viewer
       image: session.user.image ?? null,
       name: session.user.name,
     };
-  } catch {
+  } catch (error) {
+    // Callers treat null as signed out and throw UnauthenticatedError, which
+    // onRequestError skips, so report auth outages here.
+    Sentry.captureException(error);
     return null;
   }
 }

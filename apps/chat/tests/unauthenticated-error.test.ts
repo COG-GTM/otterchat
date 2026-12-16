@@ -51,6 +51,13 @@ describe("server actions throw UnauthenticatedError when there is no viewer", ()
   }
 });
 
+describe("getServerViewer", () => {
+  it("reports auth lookup failures instead of hiding them as a missing viewer", () => {
+    const source = readFileSync(new URL("../lib/session.ts", import.meta.url), "utf8");
+    assert.match(source, /catch \(error\) \{[^}]*Sentry\.captureException\(error\);\s*return null;/);
+  });
+});
+
 describe("instrumentation onRequestError", () => {
   const sent: unknown[] = [];
   let onRequestError: typeof Sentry.captureRequestError;
