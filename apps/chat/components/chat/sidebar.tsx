@@ -334,7 +334,7 @@ function ChatSidebarRow({
               "absolute top-1/2 right-1 -translate-y-1/2 rounded-full border border-border/60 bg-background opacity-0 shadow-xs transition-opacity hover:bg-muted group-hover/session:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100",
               onToggleFavorite && [
                 touchRowActionClass,
-                "pointer-coarse:right-0 pointer-coarse:border-transparent pointer-coarse:bg-transparent pointer-coarse:text-muted-foreground pointer-coarse:shadow-none",
+                "pointer-coarse:right-0 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:text-muted-foreground pointer-coarse:shadow-none",
               ],
             )}
             size="icon-xs"
