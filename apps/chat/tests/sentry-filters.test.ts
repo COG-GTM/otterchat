@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import type { ErrorEvent } from "@sentry/nextjs";
 
@@ -39,6 +40,25 @@ describe("isMalformedActionPayloadEvent", () => {
     assert.equal(
       isMalformedActionPayloadEvent({ type: undefined, contexts: { nextjs: { route_type: "action" } } }),
       false,
+    );
+  });
+});
+
+describe("server Sentry wiring for the malformed-payload filter", () => {
+  it("instrumentation.ts reports request errors via Sentry.captureRequestError (sets contexts.nextjs.route_type)", () => {
+    const source = readFileSync(new URL("../instrumentation.ts", import.meta.url), "utf8");
+    assert.match(source, /export\s+const\s+onRequestError\s*=\s*Sentry\.captureRequestError/);
+  });
+
+  it("sentry.server.config.ts drops events matched by isMalformedActionPayloadEvent in beforeSend", () => {
+    const source = readFileSync(new URL("../sentry.server.config.ts", import.meta.url), "utf8");
+    assert.match(
+      source,
+      /import\s*\{\s*isMalformedActionPayloadEvent\s*\}\s*from\s*["'](?:\.\/|@\/)lib\/sentry-filters["']/,
+    );
+    assert.match(
+      source,
+      /beforeSend:\s*\(event\)\s*=>\s*\(isMalformedActionPayloadEvent\(event\)\s*\?\s*null\s*:\s*event\)/,
     );
   });
 });
