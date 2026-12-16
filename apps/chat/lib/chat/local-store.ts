@@ -9,6 +9,7 @@ const STORAGE_VERSION = 1;
 const MAX_STORED_CHATS = 50;
 
 type StoredChat = ActiveChat & {
+  readonly favorited?: boolean;
   readonly updatedAt: string;
 };
 
@@ -46,6 +47,10 @@ export function createLocalChat(pendingUserMessage?: string) {
 
 export function deleteLocalChat(chatId: string) {
   updateState((chats) => chats.filter((chat) => chat.id !== chatId));
+}
+
+export function setLocalChatFavorite(chatId: string, favorited: boolean) {
+  updateChat(chatId, (chat) => ({ ...chat, favorited }));
 }
 
 export function markLocalChatPendingMessage(chatId: string, message: string) {
@@ -221,6 +226,7 @@ function toActiveChat(chat: StoredChat): ActiveChat {
 
 function toListItem(chat: StoredChat): ChatListItem {
   return {
+    favorited: chat.favorited === true,
     id: chat.id,
     title: chat.title,
     updatedAt: chat.updatedAt,
