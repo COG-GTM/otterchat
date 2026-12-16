@@ -10,60 +10,49 @@ import {
 import {
   type AnonChatClaimInput,
   claimAnonChat,
-  SIGN_IN_REQUIRED,
+  startAnonymousChat,
 } from "@/lib/chat/anon-actions";
 import { importChat } from "@/lib/db/queries";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
 
 export async function startAnonymousChatAction() {
-  const setupStatus = await getSetupStatus();
+  return startAnonymousChat({
+    ensureAnonSession: async () => {
+      const cookieStore = await cookies();
+      const existingAnonId = verifyAnonSessionToken(
+        cookieStore.get(ANON_SESSION_COOKIE_NAME)?.value,
+      );
 
-  if (!setupStatus.appReady || setupStatus.authMode !== "neon") {
-    return SIGN_IN_REQUIRED;
-  }
+      if (existingAnonId) {
+        return;
+      }
 
-  const viewer = await getServerViewer(setupStatus);
-
-  if (viewer) {
-    return { ok: true as const };
-  }
-
-  const cookieStore = await cookies();
-  const existingAnonId = verifyAnonSessionToken(
-    cookieStore.get(ANON_SESSION_COOKIE_NAME)?.value,
-  );
-
-  if (existingAnonId) {
-    return { ok: true as const };
-  }
-
-  cookieStore.set(
-    ANON_SESSION_COOKIE_NAME,
-    createAnonSessionToken(crypto.randomUUID()),
-    {
-      httpOnly: true,
-      maxAge: ANON_SESSION_MAX_AGE,
-      path: "/",
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      cookieStore.set(
+        ANON_SESSION_COOKIE_NAME,
+        createAnonSessionToken(crypto.randomUUID()),
+        {
+          httpOnly: true,
+          maxAge: ANON_SESSION_MAX_AGE,
+          path: "/",
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+        },
+      );
     },
-  );
-
-  return { ok: true as const };
+    getViewer: getServerViewer,
+    setupStatus: await getSetupStatus(),
+  });
 }
 
 export async function claimAnonChatAction(input: AnonChatClaimInput) {
-  const result = await claimAnonChat(input, {
+  return claimAnonChat(input, {
+    clearAnonSession: async () => {
+      const cookieStore = await cookies();
+      cookieStore.delete(ANON_SESSION_COOKIE_NAME);
+    },
     getViewer: getServerViewer,
     importChat,
     setupStatus: await getSetupStatus(),
   });
-
-  if (result.ok) {
-    const cookieStore = await cookies();
-    cookieStore.delete(ANON_SESSION_COOKIE_NAME);
-  }
-
-  return result;
 }

@@ -23,13 +23,39 @@ export type AnonChatClaimInput = {
   readonly title: string;
 };
 
+export async function startAnonymousChat({
+  ensureAnonSession,
+  getViewer,
+  setupStatus,
+}: {
+  readonly ensureAnonSession: () => Promise<void>;
+  readonly getViewer: (setupStatus: SetupStatus) => Promise<Viewer | null>;
+  readonly setupStatus: SetupStatus;
+}): Promise<{ readonly ok: true } | SignInRequiredResult> {
+  if (!setupStatus.appReady) {
+    throw new Error("Chat is not available right now.");
+  }
+
+  if (setupStatus.authMode !== "neon") {
+    return SIGN_IN_REQUIRED;
+  }
+
+  if (!(await getViewer(setupStatus))) {
+    await ensureAnonSession();
+  }
+
+  return { ok: true };
+}
+
 export async function claimAnonChat<TChat>(
   input: AnonChatClaimInput,
   {
+    clearAnonSession,
     getViewer,
     importChat,
     setupStatus,
   }: {
+    readonly clearAnonSession: () => Promise<void>;
     readonly getViewer: (setupStatus: SetupStatus) => Promise<Viewer | null>;
     readonly importChat: (userId: string, input: AnonChatClaimInput) => Promise<TChat>;
     readonly setupStatus: SetupStatus;
@@ -37,6 +63,10 @@ export async function claimAnonChat<TChat>(
 ): Promise<{ readonly ok: true; readonly chat: TChat } | SignInRequiredResult> {
   if (setupStatus.storageMode !== "database") {
     throw new Error("Database persistence is not enabled.");
+  }
+
+  if (!setupStatus.appReady) {
+    throw new Error("Chat is not available right now.");
   }
 
   const viewer = await getViewer(setupStatus);
@@ -50,6 +80,7 @@ export async function claimAnonChat<TChat>(
   }
 
   const chat = await importChat(viewer.id, input);
+  await clearAnonSession();
 
   return { ok: true, chat };
 }
