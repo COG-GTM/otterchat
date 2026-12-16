@@ -227,16 +227,11 @@ export function SessionChatPage({
   }, [chatId]);
 
   useEffect(() => {
-    // A signed-in viewer still on their unclaimed anonymous chat keeps the browser copy until the
+    // A signed-in viewer still on their unclaimed anonymous chat reads the browser copy until the
     // shell's claim replaces the route; the database has no row for it yet.
     const awaitingAnonClaim = Boolean(viewer) && anonChatId === chatId;
 
-    if (
-      (!viewer && !isAnonChat) ||
-      awaitingAnonClaim ||
-      !setupStatus.appReady ||
-      isProvisionalChat
-    ) {
+    if ((!viewer && !isAnonChat) || !setupStatus.appReady || isProvisionalChat) {
       return;
     }
 
@@ -245,7 +240,7 @@ export function SessionChatPage({
 
     void (async () => {
       try {
-        const chat = await getClientChat(chatStorageMode, chatId);
+        const chat = await getClientChat(awaitingAnonClaim ? "browser" : chatStorageMode, chatId);
 
         if (cancelled) {
           return;
