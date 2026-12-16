@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 
+import { dropExpectedChatErrors } from "./lib/chat/errors";
 import { isSentryEnabled } from "./lib/sentry-enabled";
 
 Sentry.init({
@@ -9,4 +10,10 @@ Sentry.init({
   tracesSampleRate: 1,
   enableLogs: true,
   dataCollection: {},
+  beforeSend: (event, hint) =>
+    dropExpectedChatErrors(event, hint, (attributes) => {
+      Sentry.logger.warn("Chat not found", attributes);
+      // beforeSend can run after onRequestError's flush already drained the log buffer.
+      void Sentry.flush(2000);
+    }),
 });
