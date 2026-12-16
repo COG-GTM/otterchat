@@ -12,8 +12,8 @@ const MAX_ACTION_BODY_DEPTH = 256;
 // still land; other methods are rejected.
 export async function proxy(request: NextRequest) {
   const { method, headers } = request;
-  if (method === "POST" && headers.has("next-action") && (await isTooDeeplyNested(request))) {
-    return new NextResponse("Server action payload is nested too deeply.", {
+  if (method === "POST" && headers.has("next-action") && (await shouldRejectActionBody(request))) {
+    return new NextResponse("Server action payload is malformed or nested too deeply.", {
       status: 400,
       headers: { "Content-Type": "text/plain" },
     });
@@ -30,18 +30,19 @@ export async function proxy(request: NextRequest) {
   return new NextResponse(null, { status: 405, headers: { Allow: "GET, HEAD, POST" } });
 }
 
-// Fetch actions send the JSON model as the body, or as multipart fields named by hex part id
-// ("0" is the root); other multipart fields carry raw FormData values that are never parsed.
-async function isTooDeeplyNested(request: NextRequest) {
+// Fetch actions send the JSON model as the body, or as multipart fields keyed by String(partId)
+// ("0" is the root). Raw FormData values ride in "<partId>_<name>" fields, which are never parsed.
+async function shouldRejectActionBody(request: NextRequest) {
   if (request.headers.get("content-type")?.startsWith("multipart/form-data")) {
     let form: FormData;
     try {
       form = await request.clone().formData();
     } catch {
-      return false;
+      // Can't be checked, and Next's own client never sends multipart the platform can't parse.
+      return true;
     }
     for (const [name, value] of form) {
-      if (/^[0-9a-f]+$/.test(name) && typeof value === "string" && jsonDepthExceeds(value, MAX_ACTION_BODY_DEPTH)) {
+      if (!name.includes("_") && typeof value === "string" && jsonDepthExceeds(value, MAX_ACTION_BODY_DEPTH)) {
         return true;
       }
     }

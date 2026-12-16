@@ -59,8 +59,17 @@ describe("proxy rejects server-action bodies nested deep enough to overflow deco
     await assertRejectedAsTooDeep(multipartActionRequest({ "0": nestedObjects(OVERFLOW_DEPTH) }));
   });
 
-  it("rejects a multipart body whose outlined model field (hex part id) is deeply nested", async () => {
-    await assertRejectedAsTooDeep(multipartActionRequest({ "0": '["$@1"]', "1": nestedArrays(OVERFLOW_DEPTH) }));
+  it("rejects a multipart body whose outlined model field (String(partId) key) is deeply nested", async () => {
+    await assertRejectedAsTooDeep(multipartActionRequest({ "0": '["$@a"]', "10": nestedArrays(OVERFLOW_DEPTH) }));
+  });
+
+  it("rejects deep model fields under any key React can resolve, e.g. `$@zz` -> parseInt NaN -> field `NaN`", async () => {
+    await assertRejectedAsTooDeep(multipartActionRequest({ "0": '["$@zz"]', NaN: nestedArrays(OVERFLOW_DEPTH) }));
+  });
+
+  it("rejects a multipart body it cannot parse, since its depth cannot be checked", async () => {
+    const body = "--b\r\ncontent-disposition: form-data; name=\"0\"\r\n\r\n" + nestedArrays(OVERFLOW_DEPTH);
+    await assertRejectedAsTooDeep(actionRequest(body, "multipart/form-data; boundary=b"));
   });
 
   it("rejects one level past the depth limit and accepts exactly the limit", async () => {
