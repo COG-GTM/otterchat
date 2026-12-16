@@ -28,3 +28,29 @@ export function exceedsNestingDepth(body: string, maxDepth: number) {
 
   return false;
 }
+
+// Multipart action bodies are decoded field by field, so each field is checked on its own; scanning the
+// raw body would let a stray quote in one field hide brackets in the next.
+export async function isServerActionBodyTooDeep(request: Request, maxDepth = MAX_SERVER_ACTION_NESTING_DEPTH) {
+  const copy = request.clone();
+  const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
+
+  if (!contentType.startsWith("multipart/form-data")) {
+    return exceedsNestingDepth(await copy.text(), maxDepth);
+  }
+
+  let form: FormData;
+  try {
+    form = await copy.formData();
+  } catch {
+    return true;
+  }
+
+  for (const value of form.values()) {
+    if (typeof value === "string" && exceedsNestingDepth(value, maxDepth)) {
+      return true;
+    }
+  }
+
+  return false;
+}

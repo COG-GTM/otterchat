@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { exceedsNestingDepth, MAX_SERVER_ACTION_NESTING_DEPTH } from "./lib/request-nesting.ts";
+import { isServerActionBodyTooDeep } from "./lib/request-nesting.ts";
 
 // Page routes only render for GET/HEAD and server-action POSTs (sent with a `Next-Action` header).
 // Any other POST (e.g. scanners) would reach the PPR renderer as a no-JS form action, and on Vercel
@@ -13,8 +13,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (headers.has("next-action")) {
-    const body = await request.clone().text();
-    if (exceedsNestingDepth(body, MAX_SERVER_ACTION_NESTING_DEPTH)) {
+    if (await isServerActionBodyTooDeep(request)) {
       return new NextResponse("Server action payload is nested too deeply.", { status: 400 });
     }
 
