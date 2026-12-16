@@ -57,12 +57,18 @@ describe("parseSessionStateInput (OTTERCHAT-1W)", () => {
 });
 
 describe("saveChatSessionStateAction validates input before touching the DB", () => {
-  it("calls parseSessionStateInput before requireViewer/saveChatSessionState", () => {
-    const source = readFileSync(new URL("../app/actions/chat.ts", import.meta.url), "utf8");
-    const body = source.slice(source.indexOf("export async function saveChatSessionStateAction"));
-    const parseAt = body.indexOf("parseSessionStateInput(input)");
-    assert.ok(parseAt !== -1, "saveChatSessionStateAction must call parseSessionStateInput(input)");
-    assert.ok(parseAt < body.indexOf("requireViewer()"));
-    assert.ok(parseAt < body.indexOf("saveChatSessionState({"));
+  it("calls parseSessionStateInput(input) as its first statement, before requireViewer/saveChatSessionState", () => {
+    const source = readFileSync(new URL("../app/actions/chat.ts", import.meta.url), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+    const match = source.match(
+      /export async function saveChatSessionStateAction\([^)]*\)\s*\{\s*([^;]+);/,
+    );
+    assert.ok(match, "saveChatSessionStateAction must exist in app/actions/chat.ts");
+    assert.match(
+      match[1],
+      /^const \{ chatId, session \} = parseSessionStateInput\(input\)$/,
+      "the first statement must validate input with parseSessionStateInput(input)",
+    );
   });
 });
