@@ -28,15 +28,31 @@ export async function proxy(request: NextRequest) {
 // Non-multipart server-action bodies are React `encodeReply` output for the argument list, which is
 // always a top-level JSON array. Next passes whatever it decodes to `action.apply(null, args)`, so a
 // primitive or null body throws an unhandled 500 (OTTERCHAT-1A, OTTERCHAT-19). Multipart bodies and
-// urlencoded ones (which Next 404s without decoding) pass through untouched.
+// urlencoded ones (which Next 404s without decoding) pass through untouched, as do bodies over Next's
+// default 1 MB `serverActions.bodySizeLimit`, which Next rejects with a 413 before decoding.
+const SERVER_ACTION_BODY_SIZE_LIMIT = 1024 * 1024;
+
 async function hasArgumentListBody(request: NextRequest) {
   const contentType = request.headers.get("content-type");
   if (contentType?.startsWith("multipart/form-data") || contentType === "application/x-www-form-urlencoded") {
     return true;
   }
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = request.clone().body?.getReader();
   try {
+    while (reader) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > SERVER_ACTION_BODY_SIZE_LIMIT) {
+        void reader.cancel();
+        return true;
+      }
+      chunks.push(value);
+    }
     // Decode like Next's `Buffer#toString("utf-8")`, which keeps a leading BOM (`text()` strips it).
-    const body = new TextDecoder("utf-8", { ignoreBOM: true }).decode(await request.clone().arrayBuffer());
+    const body = new TextDecoder("utf-8", { ignoreBOM: true }).decode(Buffer.concat(chunks));
     return Array.isArray(JSON.parse(body));
   } catch {
     return false;

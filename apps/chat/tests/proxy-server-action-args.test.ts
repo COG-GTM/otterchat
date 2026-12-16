@@ -65,6 +65,11 @@ describe("proxy: non-multipart server action bodies must decode to an argument a
     }
   });
 
+  it("forwards bodies over Next's 1 MB server action limit without parsing them, so Next answers 413", async () => {
+    const oversizedPrimitive = `"${"a".repeat(1024 * 1024)}"`;
+    await assertForwarded(serverActionPost(oversizedPrimitive), "oversized body");
+  });
+
   it("forwards multipart server action POSTs without inspecting the body", async () => {
     const form = new FormData();
     form.set("1_$ACTION_ID_x", "");
