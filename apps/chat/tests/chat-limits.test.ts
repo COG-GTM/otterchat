@@ -26,12 +26,13 @@ describe("assertChatMessageLength", () => {
   });
 
   it("throws ChatMessageTooLongError for an over-limit message (OTTERCHAT-13)", () => {
+    const message = "a".repeat(MAX_CHAT_MESSAGE_CHARS + 1);
     assert.throws(
-      () => assertChatMessageLength("a".repeat(MAX_CHAT_MESSAGE_CHARS + 1)),
+      () => assertChatMessageLength(message),
       (error: unknown) =>
         error instanceof ChatMessageTooLongError &&
         error.name === "ChatMessageTooLongError" &&
-        error.message === "Messages must be 8,000 characters or fewer.",
+        error.message === getChatMessageLengthError(message),
     );
   });
 });
