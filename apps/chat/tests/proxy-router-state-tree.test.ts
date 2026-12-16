@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { describe, it } from "node:test";
 
@@ -35,6 +36,13 @@ function request(headers: Record<string, string>, method = "GET", url = CHAT_URL
 function passesThrough(response: Response) {
   return response.status === 200 && response.headers.get("x-middleware-next") === "1";
 }
+
+describe("next.config keeps RSC headers visible to proxy.ts", () => {
+  it("sets skipProxyUrlNormalize, without which Next strips Next-Router-State-Tree before proxy runs", () => {
+    const source = readFileSync(new URL("../next.config.ts", import.meta.url), "utf8");
+    assert.match(source, /^\s*skipProxyUrlNormalize:\s*true,/m);
+  });
+});
 
 describe("proxy rejects malformed Next-Router-State-Tree headers with 400 instead of a 500 render (OTTERCHAT-X)", () => {
   it("runs on /chat/<id>", () => {
