@@ -91,12 +91,19 @@ describe("isMalformedServerActionPayloadError", () => {
     assert.equal(isMalformedServerActionPayloadError(stackless, "action"), false);
   });
 
-  it("keeps Next's body size limit rejection as an error", () => {
+  it("keeps errors Next raises on purpose (413 body limit, CSRF origin check) as errors", () => {
+    const withNextErrorCode = (error: Error, code: string) =>
+      Object.defineProperty(error, "__NEXT_ERROR_CODE", { value: code, enumerable: false });
     const bodyTooLarge = errorWithStack(
-      Object.assign(new Error("Body exceeded 1 MB limit."), { statusCode: 413 }),
+      withNextErrorCode(Object.assign(new Error("Body exceeded 1 MB limit."), { statusCode: 413 }), "E394"),
       [`Transform.transform [as _transform] (${NEXT_RUNTIME}:11:31842)`],
     );
+    const originRejected = errorWithStack(
+      withNextErrorCode(new Error("Invalid Server Actions request."), "E80"),
+      [`tW (${NEXT_RUNTIME}:11:104210)`, `${NEXT_RUNTIME}:20:2213`],
+    );
     assert.equal(isMalformedServerActionPayloadError(bodyTooLarge, "action"), false);
+    assert.equal(isMalformedServerActionPayloadError(originRejected, "action"), false);
   });
 
   it("does not match Next paths that only appear in the error message", () => {
