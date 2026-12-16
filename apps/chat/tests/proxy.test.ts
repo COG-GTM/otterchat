@@ -38,8 +38,9 @@ describe("proxy server-action bodies", () => {
     const noType = new NextRequest("https://otterchat.example/", {
       method: "POST",
       headers: { "next-action": ACTION_ID },
-      body: "{not json",
+      body: new TextEncoder().encode("{not json"),
     });
+    assert.equal(noType.headers.has("content-type"), false);
     assert.equal((await proxy(noType)).status, 400);
   });
 
