@@ -51,9 +51,17 @@ export async function createClientChat(
   storageMode: StorageMode,
   input?: { readonly pendingUserMessage?: string },
 ) {
-  return storageMode === "browser"
-    ? createLocalChat(input?.pendingUserMessage)
-    : createChatAction(input);
+  if (storageMode === "browser") {
+    return createLocalChat(input?.pendingUserMessage);
+  }
+
+  const result = await createChatAction(input);
+
+  if ("error" in result) {
+    throw new Error(result.error);
+  }
+
+  return result;
 }
 
 export async function deleteClientChat(storageMode: StorageMode, chatId: string) {
@@ -69,9 +77,17 @@ export async function markClientChatPendingMessage(
   storageMode: StorageMode,
   input: { readonly chatId: string; readonly message: string },
 ) {
-  return storageMode === "browser"
-    ? markLocalChatPendingMessage(input.chatId, input.message)
-    : markChatPendingMessageAction(input);
+  if (storageMode === "browser") {
+    return markLocalChatPendingMessage(input.chatId, input.message);
+  }
+
+  const result = await markChatPendingMessageAction(input);
+
+  if ("error" in result) {
+    throw new Error(result.error);
+  }
+
+  return result;
 }
 
 export async function clearClientChatPendingMessage(
