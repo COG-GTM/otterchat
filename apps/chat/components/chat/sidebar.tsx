@@ -9,7 +9,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AuthDisplayLoggedIn,
   AuthDisplayLoggedOut,
@@ -265,6 +265,8 @@ function ChatSidebarRow({
   readonly onToggleFavorite?: (favorited: boolean) => void;
 }) {
   const favorited = chat.favorited === true;
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const touchPressRef = useRef(false);
 
   return (
     <div
@@ -308,8 +310,24 @@ function ChatSidebarRow({
           />
         </Button>
       ) : null}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      <DropdownMenu onOpenChange={setActionsOpen} open={actionsOpen}>
+        <DropdownMenuTrigger
+          asChild
+          // Radix opens menus on pointerdown, so a scroll swipe starting on the trigger would
+          // open it and lock scrolling; on touch, open on click (a completed tap) instead.
+          onClick={() => {
+            if (touchPressRef.current) {
+              touchPressRef.current = false;
+              setActionsOpen((open) => !open);
+            }
+          }}
+          onPointerDown={(event) => {
+            touchPressRef.current = Boolean(onToggleFavorite) && event.pointerType !== "mouse";
+            if (touchPressRef.current) {
+              event.preventDefault();
+            }
+          }}
+        >
           <Button
             aria-label="Chat actions"
             className={cn(
