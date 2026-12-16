@@ -1,9 +1,13 @@
 import type { HandleMessageStreamEvent, SessionState } from "eve/client";
 import { z } from "zod";
 
+const streamEventSchema = z.looseObject({ type: z.string() });
+
 const chatSnapshotInputSchema = z.object({
   chatId: z.string().min(1),
-  events: z.array(z.looseObject({ type: z.string() })),
+  events: z
+    .array(z.unknown())
+    .refine((events) => events.every((event) => streamEventSchema.safeParse(event).success)),
   session: z.looseObject({}),
 });
 
