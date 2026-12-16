@@ -51,6 +51,15 @@ export async function markChatPendingMessageAction(input: {
 }) {
   const viewer = await requireViewer();
 
+  if (
+    typeof input !== "object" ||
+    input === null ||
+    typeof input.chatId !== "string" ||
+    typeof input.message !== "string"
+  ) {
+    throw new Error("Invalid pending message: expected { chatId: string, message: string }.");
+  }
+
   assertChatMessageLength(input.message);
 
   return markChatPendingMessage({
