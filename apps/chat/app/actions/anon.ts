@@ -8,6 +8,7 @@ import {
   createAnonSessionToken,
   verifyAnonSessionToken,
 } from "@/lib/anon-session";
+import { UnauthenticatedError } from "@/lib/auth-errors";
 import { importChat } from "@/lib/db/queries";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
@@ -65,7 +66,7 @@ export async function claimAnonChatAction(input: {
   const viewer = await getServerViewer(setupStatus);
 
   if (!viewer) {
-    throw new Error("Sign in to continue.");
+    throw new UnauthenticatedError();
   }
 
   if (input.events.length > CLAIM_MAX_EVENTS) {
