@@ -189,6 +189,22 @@ describe("stripNulFromJsonb", () => {
     assert.equal(stripNulFromJsonb(false), false);
     assert.equal(stripNulFromJsonb("clean"), "clean");
   });
+
+  it("memoizes shared object references so DAGs and cycles do not expand exponentially", () => {
+    let dag: Record<string, unknown> = { continuationToken: "a\u0000b" };
+    for (let i = 0; i < 30; i++) {
+      dag = { left: dag, right: dag };
+    }
+
+    const cleanedDag = stripNulFromJsonb(dag);
+    assert.equal(cleanedDag.left, cleanedDag.right);
+
+    const cyclic: Record<string, unknown> = { token: "x\u0000y" };
+    cyclic.self = cyclic;
+    const cleanedCyclic = stripNulFromJsonb(cyclic);
+    assert.equal(cleanedCyclic.token, "xy");
+    assert.equal(cleanedCyclic.self, cleanedCyclic);
+  });
 });
 
 describe("eveSession db write paths strip NUL before persisting to jsonb", () => {
