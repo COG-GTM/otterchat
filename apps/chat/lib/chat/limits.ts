@@ -1,4 +1,5 @@
 export const MAX_CHAT_MESSAGE_CHARS = 8000;
+export const INVALID_CHAT_MESSAGE_ERROR = "Invalid message.";
 
 export function getChatMessageLength(message: string) {
   return Array.from(message).length;
@@ -12,7 +13,11 @@ export function getChatMessageLengthError(message: string) {
   return `Messages must be ${MAX_CHAT_MESSAGE_CHARS.toLocaleString()} characters or fewer.`;
 }
 
-export function assertChatMessageLength(message: string) {
+export function assertChatMessageLength(message: unknown): asserts message is string {
+  if (typeof message !== "string") {
+    throw new Error(INVALID_CHAT_MESSAGE_ERROR);
+  }
+
   const error = getChatMessageLengthError(message);
 
   if (error) {
