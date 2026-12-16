@@ -6,6 +6,7 @@ import type { ActiveChat, ChatListItem, ChatListPage } from "@/lib/chat/types";
 import { createFallbackTitle, DEFAULT_CHAT_TITLE } from "@/lib/chat/title";
 import { chat, chatEvent } from "@/lib/db/schema";
 import { db } from "@/lib/db/client";
+import { stripNulFromJsonb } from "@/lib/db/sanitize-jsonb";
 
 const CHAT_HISTORY_PAGE_SIZE = 20;
 
@@ -127,7 +128,7 @@ export async function importChat(
   const [row] = await db
     .insert(chat)
     .values({
-      eveSession: session,
+      eveSession: stripNulFromJsonb(session),
       id: randomUUID(),
       title: createFallbackTitle(title),
       userId,
@@ -320,7 +321,7 @@ export async function skipChatAuthorization({
   const [row] = await db
     .update(chat)
     .set({
-      eveSession: session,
+      eveSession: stripNulFromJsonb(session),
       pendingUserMessage: null,
       pendingUserMessageCreatedAt: null,
       updatedAt: new Date(),
@@ -359,7 +360,7 @@ export async function saveChatSessionState({
   await db
     .update(chat)
     .set({
-      eveSession: session,
+      eveSession: stripNulFromJsonb(session),
     })
     .where(and(eq(chat.id, chatId), eq(chat.userId, userId)));
 }
@@ -444,7 +445,7 @@ export async function saveChatSnapshot({
   await db
     .update(chat)
     .set({
-      eveSession: session,
+      eveSession: stripNulFromJsonb(session),
       pendingUserMessage: null,
       pendingUserMessageCreatedAt: null,
       updatedAt: new Date(),
