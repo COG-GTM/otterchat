@@ -98,6 +98,11 @@ describe("proxy: well-formed server-action bodies still reach Next", () => {
     await assertForwarded(body, "multipart Map/Set reply");
   });
 
+  it("forwards a valid text body with a very wide argument array (no call-stack overflow while scanning it)", async () => {
+    const body = JSON.stringify([{ chatId: "chat-id", events: Array.from({ length: 300_000 }, (_, i) => i) }]);
+    await assertForwarded(body, "a 300k-element events array");
+  });
+
   it("forwards `$` strings that are not part references (escapes, dates, scalars, temporary refs)", async () => {
     const body = '["$$1","$D1970-01-01T00:00:00.000Z","$undefined","$n1","$Infinity","$-0","$NaN","$T","$K1","$0"]';
     await assertForwarded(body, body);

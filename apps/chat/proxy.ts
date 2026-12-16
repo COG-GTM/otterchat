@@ -80,7 +80,7 @@ async function referencesMissingReplyPart(request: NextRequest) {
         const referencedId = referencedPartId(value);
         if (referencedId !== undefined) pending.push(referencedId);
       } else if (value !== null && typeof value === "object") {
-        values.push(...Object.values(value));
+        for (const child of Object.values(value)) values.push(child);
       }
     }
   }
