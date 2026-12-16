@@ -69,7 +69,7 @@ describe("chat server action input", () => {
   it("rejects BigInts and circular references, which JSON cannot serialize", () => {
     const cyclic: Record<string, unknown> = { text: "hi" };
     cyclic.parts = [{ parent: cyclic }];
-    for (const value of [{ count: 1n }, cyclic]) {
+    for (const value of [{ count: BigInt(1) }, cyclic]) {
       assert.throws(() => parseJsonObject(value, "session"), invalid("Invalid session."));
     }
   });
