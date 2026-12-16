@@ -5,6 +5,7 @@
 // `$B` blob references are checked, but still surface as a 500. Next 16.5.2 / React 19.3.1 have
 // the same code. React's encoder always appends a Blob before the part that references it.
 const BACKING_BLOB_REFERENCE = /^\$[AOoUSsLlGgMmVB]/;
+const MODEL_PART_KEY = /^\d+$/;
 
 /** Returns the first `$<tag><id>` reference not backed by a Blob sent earlier in the body, if any. */
 export function findMissingBlobReference(formData: FormData): string | undefined {
@@ -19,6 +20,8 @@ export function findMissingBlobReference(formData: FormData): string | undefined
       if (isFirst) blobKeys.add(key);
       continue;
     }
+    // Model parts use numeric keys; `<id>_<name>` fields of a FormData argument are copied verbatim.
+    if (!MODEL_PART_KEY.test(key)) continue;
     try {
       JSON.parse(value, (_key, item: unknown) => {
         if (missing === undefined && typeof item === "string") {

@@ -99,6 +99,15 @@ describe("proxy still forwards well-formed server-action POSTs", () => {
     await assertForwarded(serverActionPost([["0", '["$$o1"]']]));
   });
 
+  it('forwards FormData arguments ("$K") whose user fields merely contain reference-like text', async () => {
+    await assertForwarded(
+      serverActionPost([
+        ["1_note", '["$B2"]'],
+        ["0", '["$K1"]'],
+      ]),
+    );
+  });
+
   it("forwards plain-text server-action bodies without parsing them", async () => {
     await assertForwarded(
       new NextRequest("http://localhost/", {
