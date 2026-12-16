@@ -12,6 +12,13 @@ import {
   saveChatSessionState,
   skipChatAuthorization,
 } from "@/lib/db/queries";
+import {
+  assertChatEvent,
+  assertChatEventIndex,
+  assertChatEvents,
+  assertChatId,
+  assertChatSession,
+} from "@/lib/chat/action-input";
 import { assertChatMessageLength } from "@/lib/chat/limits";
 import { getServerViewer } from "@/lib/session";
 import { getSetupStatus } from "@/lib/setup";
@@ -34,6 +41,10 @@ export async function saveChatSnapshotAction(input: {
   readonly session: SessionState;
 }) {
   const viewer = await requireViewer();
+
+  assertChatId(input.chatId);
+  assertChatEvents(input.events);
+  assertChatSession(input.session);
 
   await saveChatSnapshot({
     chatId: input.chatId,
@@ -78,6 +89,10 @@ export async function skipChatAuthorizationAction(input: {
 }) {
   const viewer = await requireViewer();
 
+  assertChatId(input.chatId);
+  assertChatEvents(input.events);
+  assertChatSession(input.session);
+
   return skipChatAuthorization({
     chatId: input.chatId,
     events: input.events,
@@ -92,6 +107,10 @@ export async function appendChatEventAction(input: {
   readonly eventIndex: number;
 }) {
   const viewer = await requireViewer();
+
+  assertChatId(input.chatId);
+  assertChatEvent(input.event);
+  assertChatEventIndex(input.eventIndex);
 
   await appendChatEvent({
     chatId: input.chatId,
@@ -108,6 +127,9 @@ export async function saveChatSessionStateAction(input: {
   readonly session: SessionState;
 }) {
   const viewer = await requireViewer();
+
+  assertChatId(input.chatId);
+  assertChatSession(input.session);
 
   await saveChatSessionState({
     chatId: input.chatId,
