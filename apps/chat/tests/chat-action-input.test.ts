@@ -65,6 +65,7 @@ describe("appendChatEventAction input (OTTERCHAT-1F)", () => {
       { chatId: "c1", event: {}, eventIndex: -1 },
       { chatId: "c1", event: {}, eventIndex: "0" },
       { chatId: "c1", event: [], eventIndex: 0 },
+      { chatId: "c1", event: {}, eventIndex: 2_147_483_648 },
     ]) {
       assert.throws(() => parseChatActionInput(appendChatEventInputSchema, input), invalidRequest);
     }

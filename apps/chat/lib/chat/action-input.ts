@@ -25,10 +25,13 @@ export const chatSnapshotInputSchema = z.object({
   session,
 });
 
+// chat_event.event_index is a Postgres integer column.
+const MAX_EVENT_INDEX = 2_147_483_647;
+
 export const appendChatEventInputSchema = z.object({
   chatId,
   event,
-  eventIndex: z.number().int().nonnegative(),
+  eventIndex: z.number().int().nonnegative().max(MAX_EVENT_INDEX),
 });
 
 export const chatSessionStateInputSchema = z.object({
