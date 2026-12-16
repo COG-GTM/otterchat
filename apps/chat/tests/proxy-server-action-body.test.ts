@@ -32,7 +32,10 @@ describe("proxy: server action request bodies (OTTERCHAT-16)", () => {
   });
 
   it("rejects a non-JSON server action body sent without a content-type with 400", async () => {
-    const response = await proxy(serverActionPost("malformed"));
+    // A byte body (unlike a string) does not get an implicit `text/plain` content-type.
+    const request = serverActionPost(new TextEncoder().encode("malformed"));
+    assert.equal(request.headers.get("content-type"), null);
+    const response = await proxy(request);
     assert.equal(response.status, 400);
     assert.equal(isForwarded(response), false);
   });
