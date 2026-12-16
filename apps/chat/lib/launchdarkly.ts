@@ -54,13 +54,13 @@ export async function boolVariation(
   defaultValue: boolean,
   context: LDContext = anonymousContext,
 ) {
-  const client = await getClient();
-
-  if (!client) {
-    return defaultValue;
-  }
-
   try {
+    const client = await getClient();
+
+    if (!client) {
+      return defaultValue;
+    }
+
     return await client.boolVariation(flagKey, withDeployment(context), defaultValue);
   } catch {
     return defaultValue;
