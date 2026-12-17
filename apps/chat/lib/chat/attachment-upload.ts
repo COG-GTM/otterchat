@@ -41,7 +41,13 @@ export async function hostInlineAttachments(
       let pending = hostedUrlsByDataUrl.get(attachment.dataUrl);
 
       if (!pending) {
-        pending = hostAttachment(attachment);
+        pending = hostAttachment(attachment).then((url) => {
+          if (!url) {
+            hostedUrlsByDataUrl.delete(attachment.dataUrl);
+          }
+
+          return url;
+        });
         hostedUrlsByDataUrl.set(attachment.dataUrl, pending);
       }
 
