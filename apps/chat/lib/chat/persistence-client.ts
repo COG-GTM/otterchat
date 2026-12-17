@@ -12,6 +12,7 @@ import {
   skipChatAuthorizationAction,
 } from "@/app/actions/chat";
 import {
+  collectInlineAttachments,
   toPersistableChatEvent,
   toPersistableChatEvents,
 } from "@/lib/chat/attachment-persistence";
@@ -112,16 +113,30 @@ export async function appendClientChatEvent(
     return;
   }
 
-  // The prompt is saved first; swapping in hosted image URLs must not hold up later events.
-  void hostInlineAttachments([input.event])
-    .then(async (hostedUrls) => {
-      if (hostedUrls.size > 0) {
-        await appendChatEventAction({
-          ...input,
-          event: toPersistableChatEvent(input.event, hostedUrls),
-        });
-      }
-    })
+  saveHostedAttachmentUrls(input.chatId, [input.event], input.eventIndex);
+}
+
+// Events are saved without inline data first so uploads never delay the chat;
+// hosted image URLs are swapped into the saved rows once their uploads finish.
+function saveHostedAttachmentUrls(
+  chatId: string,
+  events: readonly HandleMessageStreamEvent[],
+  firstEventIndex = 0,
+) {
+  void hostInlineAttachments(events)
+    .then((hostedUrls) =>
+      Promise.all(
+        events.map((event, offset) =>
+          collectInlineAttachments([event]).some(({ dataUrl }) => hostedUrls.has(dataUrl))
+            ? appendChatEventAction({
+                chatId,
+                event: toPersistableChatEvent(event, hostedUrls),
+                eventIndex: firstEventIndex + offset,
+              })
+            : undefined,
+        ),
+      ),
+    )
     .catch(() => {});
 }
 
@@ -150,12 +165,11 @@ export async function saveClientChatSnapshot(
     return;
   }
 
-  const hostedUrls = await hostInlineAttachments(input.events);
-
   await saveChatSnapshotAction({
     ...input,
-    events: toPersistableChatEvents(input.events, hostedUrls),
+    events: toPersistableChatEvents(input.events),
   });
+  saveHostedAttachmentUrls(input.chatId, input.events);
 }
 
 export async function skipClientChatAuthorization(
