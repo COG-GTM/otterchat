@@ -104,12 +104,23 @@ export async function appendClientChatEvent(
     return;
   }
 
+  const strippedEvent = toPersistableChatEvent(input.event);
+
+  await appendChatEventAction({ ...input, event: strippedEvent });
+
+  if (strippedEvent === input.event) {
+    return;
+  }
+
+  // Save the prompt before the (slower) upload so later events never outlive it.
   const hostedUrls = await hostInlineAttachments([input.event]);
 
-  await appendChatEventAction({
-    ...input,
-    event: toPersistableChatEvent(input.event, hostedUrls),
-  });
+  if (hostedUrls.size > 0) {
+    await appendChatEventAction({
+      ...input,
+      event: toPersistableChatEvent(input.event, hostedUrls),
+    });
+  }
 }
 
 export async function saveClientChatSession(
