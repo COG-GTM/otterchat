@@ -67,7 +67,7 @@ describe("dropServerActionProbeEvents drops forged server-action requests reject
     assert.equal(dropServerActionProbeEvents(event), null);
   });
 
-  const decoderRejections: Array<[issue: string, type: string, value: string]> = [
+  const decoderRejections: Array<[issue: string, type: string, value: string, frames?: StackFrame[]]> = [
     [
       "OTTERCHAT-3B",
       "Error",
@@ -78,12 +78,17 @@ describe("dropServerActionProbeEvents drops forged server-action requests reject
     ["OTTERCHAT-17", "Error", "Invalid Server Actions request."],
     ["OTTERCHAT-1A", "TypeError", "CreateListFromArrayLike called on non-object"],
     ["OTTERCHAT-19", "TypeError", "Cannot read properties of null (reading 'length')"],
-    ["OTTERCHAT-3C", "SyntaxError", 'Unexpected token \'u\', ..."","bound":undefined}" is not valid JSON'],
+    [
+      "OTTERCHAT-3C",
+      "SyntaxError",
+      'Unexpected token \'u\', ..."","bound":undefined}" is not valid JSON',
+      [...FRAMEWORK_FRAMES, { filename: "<anonymous>", module: "<anonymous>", function: "JSON.parse" }],
+    ],
   ];
 
-  for (const [issue, type, value] of decoderRejections) {
+  for (const [issue, type, value, frames] of decoderRejections) {
     it(`drops ${issue}: ${type} "${value.split("\n")[0]}" from a forged server-action payload`, () => {
-      assert.equal(dropServerActionProbeEvents(onRequestErrorEvent({ type, value })), null);
+      assert.equal(dropServerActionProbeEvents(onRequestErrorEvent({ type, value, frames })), null);
     });
   }
 });

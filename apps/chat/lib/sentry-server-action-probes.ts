@@ -25,6 +25,7 @@ function isFrameworkFrame({ filename = "" }: StackFrame): boolean {
   return (
     filename.includes("/node_modules/") ||
     filename.startsWith("node:") ||
+    filename === "<anonymous>" ||
     filename.endsWith("___next_launcher.cjs")
   );
 }
