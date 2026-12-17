@@ -9,7 +9,6 @@ const FRAMEWORK_REJECTION_MESSAGES = [
   /^Invalid Server Actions request\.$/,
   /^Cannot have cyclic thenables\.$/,
   /^Invalid forward reference\.$/,
-  /nextjs\.org\/docs\/messages\/failed-to-find-server-action/,
 ];
 
 // Generic JS errors that malformed payloads trigger inside the decoder. These are only treated as

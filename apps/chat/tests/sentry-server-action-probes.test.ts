@@ -140,6 +140,14 @@ describe("dropServerActionProbeEvents still reports genuine errors", () => {
     assert.equal(dropServerActionProbeEvents(event), event);
   });
 
+  it("keeps an app error whose message only embeds Next's rejection text (e.g. a query echoing caller input)", () => {
+    const event = onRequestErrorEvent({
+      value: `Failed query: delete from "chats" where "chats"."id" = $1\nparams: ${OTTERCHAT_F_MESSAGE}`,
+      frames: APP_ACTION_FRAMES,
+    });
+    assert.equal(dropServerActionProbeEvents(event), event);
+  });
+
   it("keeps server-action events that have no exception message", () => {
     const event: ErrorEvent = { type: undefined, contexts: { nextjs: { route_type: "action" } } };
     assert.equal(dropServerActionProbeEvents(event), event);
