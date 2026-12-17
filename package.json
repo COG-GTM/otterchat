@@ -29,5 +29,10 @@
     "android": "pnpm --filter otterchat android",
     "android:sync": "pnpm --filter otterchat android:sync",
     "android:open": "pnpm --filter otterchat android:open"
+  },
+  "pnpm": {
+    "overrides": {
+      "hast-util-from-parse5": "8.0.4"
+    }
   }
 }
