@@ -139,6 +139,19 @@ describe("isAnonymousTurbopackChunkPushError (OTTERCHAT-39)", () => {
     assert.equal(isAnonymousTurbopackChunkPushError(event), false);
   });
 
+  it("keeps the event when a linked cause or AggregateError member is an unrelated error", () => {
+    const [matching] = otherChunksEvent([...ANONYMOUS_CALLER_FRAMES, ...RUNTIME_FRAMES]).exception.values;
+    const unrelated = {
+      type: "Error",
+      value: "chat stream failed",
+      stacktrace: {
+        frames: [{ filename: "https://otterchat.cognitiongtm.app/_next/static/chunks/0f3a9c2e1b.js", lineno: 1 }],
+      },
+    };
+    assert.equal(isAnonymousTurbopackChunkPushError({ exception: { values: [unrelated, matching] } }), false);
+    assert.equal(isAnonymousTurbopackChunkPushError({ exception: { values: [matching, unrelated] } }), false);
+  });
+
   it("keeps events with no exception (messages, transactions)", () => {
     assert.equal(isAnonymousTurbopackChunkPushError({}), false);
     assert.equal(isAnonymousTurbopackChunkPushError({ exception: { values: [] } }), false);

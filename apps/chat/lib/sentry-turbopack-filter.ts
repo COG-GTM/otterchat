@@ -40,7 +40,8 @@ function isTurbopackRuntimeFrame(frame: SentryStackFrame): boolean {
 }
 
 export function isAnonymousTurbopackChunkPushError(event: SentryEventLike): boolean {
-  return (event.exception?.values ?? []).some((exception) => {
+  const exceptions = event.exception?.values ?? [];
+  return exceptions.length > 0 && exceptions.every((exception) => {
     if (exception.type !== "TypeError") return false;
     if (!OTHER_CHUNKS_NOT_ITERABLE.test(exception.value ?? "")) return false;
 
