@@ -12,7 +12,10 @@ const hostedUrlsByDataUrl = new Map<string, Promise<string | null>>();
 
 async function hostAttachment(attachment: InlineAttachment) {
   try {
-    const body = await (await fetch(attachment.dataUrl)).blob();
+    const base64 = attachment.dataUrl.slice(attachment.dataUrl.indexOf(",") + 1);
+    const body = new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))], {
+      type: attachment.mediaType,
+    });
     const blob = await upload(
       `chat-attachments/${attachment.filename ?? "attachment"}`,
       body,
