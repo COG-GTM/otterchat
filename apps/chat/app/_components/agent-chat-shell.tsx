@@ -39,6 +39,7 @@ import {
   getStoredAnonChatId,
   storeAnonChatId,
 } from "@/lib/chat/anon-client";
+import { stripInlineAttachmentData } from "@/lib/chat/events";
 import {
   deleteClientChat,
   getClientChat,
@@ -295,7 +296,7 @@ export function AgentChatShell({
 
         if (localChat?.session) {
           const claimed = await claimAnonChatAction({
-            events: localChat.events,
+            events: localChat.events.map(stripInlineAttachmentData),
             session: localChat.session,
             title: localChat.title,
           });
