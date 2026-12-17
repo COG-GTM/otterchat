@@ -66,6 +66,8 @@ Follow the prompts and connect the resource to the linked project.
 
 When Neon is created through the import flow, `DATABASE_URL` is usually marked sensitive and applied to Production and Preview. That is fine for deployed migrations with `vercel env run`. Select Development for the Neon env var only if you want `DATABASE_URL` to be pulled into `.env.local`; selecting Development will make it available to local dev.
 
+Provision a Vercel Blob store (Storage -> Blob in the Vercel dashboard) and connect it to the project so `BLOB_READ_WRITE_TOKEN` is set. Chat image attachments and generated images are stored there; without it, attachments in saved chats show as filename chips after reload.
+
 Pull local env vars if you are running the app locally:
 
 ```bash
