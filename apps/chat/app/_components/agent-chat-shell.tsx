@@ -33,6 +33,8 @@ import {
   SIDEBAR_COOKIE_NAME,
 } from "@/lib/chat/sidebar-state";
 import { claimAnonChatAction } from "@/app/actions/anon";
+import { toPersistableChatEvents } from "@/lib/chat/attachment-persistence";
+import { hostInlineAttachments } from "@/lib/chat/attachment-upload";
 import {
   ANON_LIMIT_REACHED_REASON,
   clearStoredAnonChatId,
@@ -295,7 +297,10 @@ export function AgentChatShell({
 
         if (localChat?.session) {
           const claimed = await claimAnonChatAction({
-            events: localChat.events,
+            events: toPersistableChatEvents(
+              localChat.events,
+              await hostInlineAttachments(localChat.events),
+            ),
             session: localChat.session,
             title: localChat.title,
           });
