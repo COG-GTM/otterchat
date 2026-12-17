@@ -130,6 +130,16 @@ describe("dropServerActionProbeEvents still reports genuine errors", () => {
     assert.equal(dropServerActionProbeEvents(event), event);
   });
 
+  it("keeps an app error from a server action whose linked cause is a framework-only JSON SyntaxError", () => {
+    const event = onRequestErrorEvent({ value: "Failed query: insert into chats ...", frames: APP_ACTION_FRAMES });
+    event.exception!.values!.unshift({
+      type: "SyntaxError",
+      value: "Unexpected token 'u', \"undefined\" is not valid JSON",
+      stacktrace: { frames: [...FRAMEWORK_FRAMES, { filename: "<anonymous>", function: "JSON.parse" }] },
+    });
+    assert.equal(dropServerActionProbeEvents(event), event);
+  });
+
   it("keeps server-action events that have no exception message", () => {
     const event: ErrorEvent = { type: undefined, contexts: { nextjs: { route_type: "action" } } };
     assert.equal(dropServerActionProbeEvents(event), event);

@@ -33,20 +33,19 @@ function isFrameworkFrame({ filename = "" }: StackFrame): boolean {
 export function isServerActionProbeEvent(event: ErrorEvent): boolean {
   if (event.contexts?.nextjs?.route_type !== "action") return false;
 
-  const exceptions = event.exception?.values ?? [];
-  return exceptions.some(({ type, value, stacktrace }) => {
-    if (!value) return false;
-    if (FRAMEWORK_REJECTION_MESSAGES.some((pattern) => pattern.test(value))) return true;
+  // Sentry lists linked `cause` errors first and the thrown error last; only the thrown error
+  // decides, so an app error caused by a framework-looking error is still reported.
+  const thrown = event.exception?.values?.at(-1);
+  const value = thrown?.value;
+  if (!value) return false;
+  if (FRAMEWORK_REJECTION_MESSAGES.some((pattern) => pattern.test(value))) return true;
 
-    const frames = stacktrace?.frames ?? [];
-    return (
-      frames.length > 0 &&
-      frames.every(isFrameworkFrame) &&
-      DECODER_RUNTIME_ERRORS.some(
-        ([errorType, pattern]) => type === errorType && pattern.test(value),
-      )
-    );
-  });
+  const frames = thrown.stacktrace?.frames ?? [];
+  return (
+    frames.length > 0 &&
+    frames.every(isFrameworkFrame) &&
+    DECODER_RUNTIME_ERRORS.some(([errorType, pattern]) => thrown.type === errorType && pattern.test(value))
+  );
 }
 
 export function dropServerActionProbeEvents(event: ErrorEvent): ErrorEvent | null {
