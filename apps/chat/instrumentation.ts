@@ -1,5 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 
+import { skipActionDecodeRejections } from "./lib/action-decode-rejection";
+
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     await import("./sentry.server.config");
@@ -10,4 +12,6 @@ export async function register() {
   }
 }
 
-export const onRequestError = Sentry.captureRequestError;
+export const onRequestError = skipActionDecodeRejections(
+  Sentry.captureRequestError,
+);
