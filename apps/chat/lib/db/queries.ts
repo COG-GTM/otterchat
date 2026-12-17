@@ -6,6 +6,7 @@ import type { ActiveChat, ChatListItem, ChatListPage } from "@/lib/chat/types";
 import { createFallbackTitle, DEFAULT_CHAT_TITLE } from "@/lib/chat/title";
 import { chat, chatEvent } from "@/lib/db/schema";
 import { db } from "@/lib/db/client";
+import { replaceNulCharacters } from "@/lib/db/replace-nul-characters";
 
 const CHAT_HISTORY_PAGE_SIZE = 20;
 
@@ -84,7 +85,7 @@ export async function createChat(
     readonly pendingUserMessage?: string;
   } = {},
 ) {
-  const pendingMessage = pendingUserMessage?.trim();
+  const pendingMessage = replaceNulCharacters(pendingUserMessage?.trim());
   const pendingMessageCreatedAt = pendingMessage ? new Date() : null;
   const [row] = await db
     .insert(chat)
@@ -127,9 +128,9 @@ export async function importChat(
   const [row] = await db
     .insert(chat)
     .values({
-      eveSession: session,
+      eveSession: replaceNulCharacters(session),
       id: randomUUID(),
-      title: createFallbackTitle(title),
+      title: replaceNulCharacters(createFallbackTitle(title)),
       userId,
     })
     .returning({
@@ -146,7 +147,7 @@ export async function importChat(
     await db.insert(chatEvent).values(
       events.map((event, eventIndex) => ({
         chatId: row.id,
-        event,
+        event: replaceNulCharacters(event),
         eventIndex,
         id: randomUUID(),
       })),
@@ -215,7 +216,7 @@ export async function markChatPendingMessage({
   readonly message: string;
   readonly userId: string;
 }) {
-  const pendingMessage = message.trim();
+  const pendingMessage = replaceNulCharacters(message.trim());
 
   if (!pendingMessage) {
     throw new Error("Message cannot be empty.");
@@ -307,7 +308,7 @@ export async function skipChatAuthorization({
     .values(
       events.map((event, offset) => ({
         chatId,
-        event,
+        event: replaceNulCharacters(event),
         eventIndex: eventIndex + offset,
         id: randomUUID(),
       })),
@@ -320,7 +321,7 @@ export async function skipChatAuthorization({
   const [row] = await db
     .update(chat)
     .set({
-      eveSession: session,
+      eveSession: replaceNulCharacters(session),
       pendingUserMessage: null,
       pendingUserMessageCreatedAt: null,
       updatedAt: new Date(),
@@ -359,7 +360,7 @@ export async function saveChatSessionState({
   await db
     .update(chat)
     .set({
-      eveSession: session,
+      eveSession: replaceNulCharacters(session),
     })
     .where(and(eq(chat.id, chatId), eq(chat.userId, userId)));
 }
@@ -385,16 +386,18 @@ export async function appendChatEvent({
     throw new Error("Chat not found.");
   }
 
+  const storedEvent = replaceNulCharacters(event);
+
   await db
     .insert(chatEvent)
     .values({
       chatId,
-      event,
+      event: storedEvent,
       eventIndex,
       id: randomUUID(),
     })
     .onConflictDoUpdate({
-      set: { event },
+      set: { event: storedEvent },
       target: [chatEvent.chatId, chatEvent.eventIndex],
     });
 }
@@ -426,7 +429,7 @@ export async function saveChatSnapshot({
       .values(
         events.map((event, eventIndex) => ({
           chatId,
-          event,
+          event: replaceNulCharacters(event),
           eventIndex,
           id: randomUUID(),
         })),
@@ -444,7 +447,7 @@ export async function saveChatSnapshot({
   await db
     .update(chat)
     .set({
-      eveSession: session,
+      eveSession: replaceNulCharacters(session),
       pendingUserMessage: null,
       pendingUserMessageCreatedAt: null,
       updatedAt: new Date(),
