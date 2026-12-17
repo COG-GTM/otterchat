@@ -5,3 +5,7 @@ packages:
 onlyBuiltDependencies:
   - '@sentry/cli'
   - 'esbuild'
+
+overrides:
+  # 8.0.3 crashes on `<template>` inside `<svg>`/`<math>` in rendered markdown (OTTERCHAT-31).
+  hast-util-from-parse5: ^8.0.4
