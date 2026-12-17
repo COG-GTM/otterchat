@@ -53,8 +53,8 @@ describe("server action POST resuming /chat/[id]", { skip: !hasBuild && "run `pn
     assert.ok(actionId, "expected at least one server action in the build");
 
     const port = await getFreePort();
-    baseUrl = `http://localhost:${port}`;
-    server = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "start", "-p", String(port)], {
+    baseUrl = `http://127.0.0.1:${port}`;
+    server = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "start", "-H", "127.0.0.1", "-p", String(port)], {
       cwd: appDir,
       env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" },
       stdio: ["ignore", "pipe", "pipe"],
@@ -89,18 +89,22 @@ describe("server action POST resuming /chat/[id]", { skip: !hasBuild && "run `pn
       },
       body: "[]",
     });
-    await response.text();
+    const body = await response.text();
     await new Promise((resolve) => setTimeout(resolve, 200));
-    return { response, logs: serverOutput.slice(before) };
+    return { response, body, logs: serverOutput.slice(before) };
   }
 
   it("does not hit the Next.js postponed-state invariant for a placeholder [id]", async () => {
-    const { logs } = await postResumedAction("/chat/[id]");
+    const { response, body, logs } = await postResumedAction("/chat/[id]");
     assert.doesNotMatch(logs, /postponed state should not be provided/);
+    assert.equal(response.headers.get("content-type"), "text/x-component");
+    assert.match(body, /^0:\{"a":/);
   });
 
   it("does not hit the invariant for a concrete chat id", async () => {
-    const { logs } = await postResumedAction("/chat/00000000-0000-4000-8000-000000000000");
+    const { response, body, logs } = await postResumedAction("/chat/00000000-0000-4000-8000-000000000000");
     assert.doesNotMatch(logs, /postponed state should not be provided/);
+    assert.equal(response.headers.get("content-type"), "text/x-component");
+    assert.match(body, /^0:\{"a":/);
   });
 });
