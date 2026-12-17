@@ -14,7 +14,8 @@ describe("Streamdown raw HTML rendering", () => {
   });
 
   it("renders a <template> inside <math> without throwing", () => {
-    assert.doesNotThrow(() => render("<math><template>inside math</template></math>"));
+    const html = render("<math><template>inside math</template></math>");
+    assert.match(html, /inside math/);
   });
 
   it("renders a nested svg <template> in a longer assistant reply", () => {
