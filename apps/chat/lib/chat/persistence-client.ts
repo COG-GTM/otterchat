@@ -16,7 +16,10 @@ import {
   toPersistableChatEvent,
   toPersistableChatEvents,
 } from "@/lib/chat/attachment-persistence";
-import { hostInlineAttachments } from "@/lib/chat/attachment-upload";
+import {
+  hostInlineAttachments,
+  settledHostedAttachmentUrls,
+} from "@/lib/chat/attachment-upload";
 import {
   appendLocalChatEvent,
   clearLocalChatPendingMessage,
@@ -167,7 +170,10 @@ export async function saveClientChatSnapshot(
 
   await saveChatSnapshotAction({
     ...input,
-    events: toPersistableChatEvents(input.events),
+    events: toPersistableChatEvents(
+      input.events,
+      await settledHostedAttachmentUrls(input.events),
+    ),
   });
   saveHostedAttachmentUrls(input.chatId, input.events);
 }

@@ -62,3 +62,20 @@ export async function hostInlineAttachments(
     hosted.filter((entry): entry is readonly [string, string] => entry[1] !== null),
   );
 }
+
+export async function settledHostedAttachmentUrls(
+  events: readonly HandleMessageStreamEvent[],
+): Promise<HostedAttachmentUrls> {
+  const settled = await Promise.all(
+    collectInlineAttachments(events).map(async ({ dataUrl }) => {
+      const pending = hostedUrlsByDataUrl.get(dataUrl);
+
+      // An upload that already finished wins the race against the immediate null.
+      return [dataUrl, pending ? await Promise.race([pending, null]) : null] as const;
+    }),
+  );
+
+  return new Map(
+    settled.filter((entry): entry is readonly [string, string] => entry[1] !== null),
+  );
+}
