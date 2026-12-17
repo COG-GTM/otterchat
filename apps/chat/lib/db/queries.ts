@@ -86,6 +86,11 @@ export async function createChat(
   } = {},
 ) {
   const pendingMessage = pendingUserMessage && stripNulFromText(pendingUserMessage).trim();
+
+  if (pendingUserMessage?.trim() && !pendingMessage) {
+    throw new Error("Message cannot be empty.");
+  }
+
   const pendingMessageCreatedAt = pendingMessage ? new Date() : null;
   const [row] = await db
     .insert(chat)
