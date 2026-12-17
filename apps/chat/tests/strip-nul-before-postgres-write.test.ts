@@ -169,4 +169,9 @@ describe("agent-chat sendMessage strips U+0000 so its settled message matches th
     const source = readFileSync(new URL("../app/_components/agent-chat.tsx", import.meta.url), "utf8");
     assert.match(source, /const message = stripNulFromText\(text\)\.trim\(\);/);
   });
+
+  it("app/_components/session-chat-page.tsx clears a browser-stored pending message that only differs by U+0000", () => {
+    const source = readFileSync(new URL("../app/_components/session-chat-page.tsx", import.meta.url), "utf8");
+    assert.match(source, /stripNulFromText\(current\)\.trim\(\) === message/);
+  });
 });

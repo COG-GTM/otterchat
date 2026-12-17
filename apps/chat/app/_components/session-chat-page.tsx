@@ -33,6 +33,7 @@ import {
   getClientChat,
 } from "@/lib/chat/persistence-client";
 import type { ActiveChat, SetupStatus } from "@/lib/chat/types";
+import { stripNulFromText } from "@/lib/db/strip-nul";
 
 const IDLE_CONTROLLER_STATUS: AgentChatControllerStatus = {
   isBusy: false,
@@ -407,7 +408,9 @@ export function SessionChatPage({
     }
 
     setPendingUserMessage((current) =>
-      !message || current === message ? null : current,
+      !message || (current !== null && stripNulFromText(current).trim() === message)
+        ? null
+        : current,
     );
   }, [chatId]);
 
