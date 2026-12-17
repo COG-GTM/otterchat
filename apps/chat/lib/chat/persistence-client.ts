@@ -12,6 +12,15 @@ import {
   skipChatAuthorizationAction,
 } from "@/app/actions/chat";
 import {
+  collectInlineAttachments,
+  toPersistableChatEvent,
+  toPersistableChatEvents,
+} from "@/lib/chat/attachment-persistence";
+import {
+  hostInlineAttachments,
+  settledHostedAttachmentUrls,
+} from "@/lib/chat/attachment-upload";
+import {
   appendLocalChatEvent,
   clearLocalChatPendingMessage,
   createLocalChat,
@@ -99,7 +108,39 @@ export async function appendClientChatEvent(
     return;
   }
 
-  await appendChatEventAction(input);
+  const strippedEvent = toPersistableChatEvent(input.event);
+
+  await appendChatEventAction({ ...input, event: strippedEvent });
+
+  if (strippedEvent === input.event) {
+    return;
+  }
+
+  saveHostedAttachmentUrls(input.chatId, [input.event], input.eventIndex);
+}
+
+// Events are saved without inline data first so uploads never delay the chat;
+// hosted image URLs are swapped into the saved rows once their uploads finish.
+function saveHostedAttachmentUrls(
+  chatId: string,
+  events: readonly HandleMessageStreamEvent[],
+  firstEventIndex = 0,
+) {
+  void hostInlineAttachments(events)
+    .then((hostedUrls) =>
+      Promise.all(
+        events.map((event, offset) =>
+          collectInlineAttachments([event]).some(({ dataUrl }) => hostedUrls.has(dataUrl))
+            ? appendChatEventAction({
+                chatId,
+                event: toPersistableChatEvent(event, hostedUrls),
+                eventIndex: firstEventIndex + offset,
+              })
+            : undefined,
+        ),
+      ),
+    )
+    .catch(() => {});
 }
 
 export async function saveClientChatSession(
@@ -127,7 +168,14 @@ export async function saveClientChatSnapshot(
     return;
   }
 
-  await saveChatSnapshotAction(input);
+  await saveChatSnapshotAction({
+    ...input,
+    events: toPersistableChatEvents(
+      input.events,
+      await settledHostedAttachmentUrls(input.events),
+    ),
+  });
+  saveHostedAttachmentUrls(input.chatId, input.events);
 }
 
 export async function skipClientChatAuthorization(
@@ -138,7 +186,14 @@ export async function skipClientChatAuthorization(
     readonly session: SessionState;
   },
 ) {
-  return storageMode === "browser"
-    ? skipLocalChatAuthorization(input)
-    : skipChatAuthorizationAction(input);
+  if (storageMode === "browser") {
+    return skipLocalChatAuthorization(input);
+  }
+
+  const hostedUrls = await hostInlineAttachments(input.events);
+
+  return skipChatAuthorizationAction({
+    ...input,
+    events: toPersistableChatEvents(input.events, hostedUrls),
+  });
 }
