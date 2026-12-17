@@ -12,7 +12,11 @@ export async function POST(request: Request) {
     const result = await handleUpload({
       body,
       request,
-      onBeforeGenerateToken: async () => {
+      onBeforeGenerateToken: async (pathname) => {
+        if (!pathname.startsWith("chat-attachments/")) {
+          throw new Error("Invalid attachment path.");
+        }
+
         const setupStatus = await getSetupStatus();
 
         if (setupStatus.storageMode !== "database" || !(await getServerViewer(setupStatus))) {
