@@ -29,7 +29,7 @@ describe("isServerActionDecodeRejection", () => {
   });
 
   it("drops other Flight reply decoder rejections seen from the same scanner", () => {
-    for (const value of ["Invalid forward reference.", "Invalid reference.", "Already initialized Map."]) {
+    for (const value of ["Invalid forward reference.", "Already initialized Map."]) {
       assert.equal(isServerActionDecodeRejection(requestErrorEvent({ value })), true, value);
     }
   });
@@ -47,6 +47,10 @@ describe("isServerActionDecodeRejection", () => {
       false,
     );
     assert.equal(isServerActionDecodeRejection(requestErrorEvent({ value: "Connection closed." })), false);
+  });
+
+  it("keeps Invalid reference., which React's client Flight decoder also throws while rendering", () => {
+    assert.equal(isServerActionDecodeRejection(requestErrorEvent({ value: "Invalid reference." })), false);
   });
 
   it("keeps decoder-looking messages outside server action requests", () => {

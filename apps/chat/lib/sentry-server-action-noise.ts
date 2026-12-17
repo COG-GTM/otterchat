@@ -6,7 +6,6 @@ import type { ErrorEvent } from "@sentry/nextjs";
 const FLIGHT_REPLY_DECODE_REJECTIONS = new Set([
   "Cannot have cyclic thenables.",
   "Invalid forward reference.",
-  "Invalid reference.",
   "Invalid data for bytes stream.",
   "Invalid Map initializer.",
   "Invalid Set initializer.",
