@@ -163,3 +163,10 @@ describe("chat query writers strip U+0000 before writing to Postgres (OTTERCHAT-
     });
   }
 });
+
+describe("agent-chat sendMessage strips U+0000 so its settled message matches the stored pending message", () => {
+  it("app/_components/agent-chat.tsx normalizes the message with stripNulFromText before trim", () => {
+    const source = readFileSync(new URL("../app/_components/agent-chat.tsx", import.meta.url), "utf8");
+    assert.match(source, /const message = stripNulFromText\(text\)\.trim\(\);/);
+  });
+});

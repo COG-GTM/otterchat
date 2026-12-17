@@ -43,6 +43,7 @@ import {
   skipClientChatAuthorization,
 } from "@/lib/chat/persistence-client";
 import type { ActiveChat, SetupStatus, Viewer } from "@/lib/chat/types";
+import { stripNulFromText } from "@/lib/db/strip-nul";
 import {
   IMAGE_MODEL_HEADER,
   TEXT_MODEL_HEADER,
@@ -1067,7 +1068,7 @@ export function AgentChatSession({
 
   const sendMessage = useCallback(
     async (text: string, draftHandlers: DraftHandlers, options?: SendMessageOptions) => {
-      const message = text.trim();
+      const message = stripNulFromText(text).trim();
       const attachments = options?.attachments ?? [];
 
       if (!message || isTurnBlocked || localPendingUserMessageRef.current) {
