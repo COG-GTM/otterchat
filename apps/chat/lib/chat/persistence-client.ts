@@ -112,15 +112,17 @@ export async function appendClientChatEvent(
     return;
   }
 
-  // Save the prompt before the (slower) upload so later events never outlive it.
-  const hostedUrls = await hostInlineAttachments([input.event]);
-
-  if (hostedUrls.size > 0) {
-    await appendChatEventAction({
-      ...input,
-      event: toPersistableChatEvent(input.event, hostedUrls),
-    });
-  }
+  // The prompt is saved first; swapping in hosted image URLs must not hold up later events.
+  void hostInlineAttachments([input.event])
+    .then(async (hostedUrls) => {
+      if (hostedUrls.size > 0) {
+        await appendChatEventAction({
+          ...input,
+          event: toPersistableChatEvent(input.event, hostedUrls),
+        });
+      }
+    })
+    .catch(() => {});
 }
 
 export async function saveClientChatSession(
