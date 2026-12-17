@@ -4,7 +4,7 @@ import type { ToolDefinition } from "eve/tools/defaults";
 type CallerAuth = ApprovalContext["session"]["auth"]["current"];
 
 export const SIGNED_IN_REQUIRED_REASON =
-  "Shell and file tools are only available to signed-in users. Ask the user to sign in.";
+  "Shell and file tools are only available in chats started by a signed-in user. Ask the user to sign in and start a new chat.";
 
 // Allowlist: only a verified Neon Auth user may reach the sandbox. Anonymous
 // cookie sessions, vercel-oidc, local-dev and missing auth are all denied.
