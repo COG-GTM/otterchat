@@ -8,6 +8,7 @@ type SentryStackFrame = {
   filename?: string;
   abs_path?: string;
   function?: string;
+  lineno?: number;
 };
 
 type SentryEventLike = {
@@ -21,6 +22,12 @@ type SentryEventLike = {
 };
 
 const OTHER_CHUNKS_NOT_ITERABLE = /\botherChunks is not iterable$/;
+
+// Eval'd code reports `<anonymous>:line:col`; native frames such as
+// `Array.forEach (<anonymous>)` share the filename but carry no line number.
+function isEvaluatedCodeFrame(frame: SentryStackFrame): boolean {
+  return frame.filename === "<anonymous>" && frame.lineno !== undefined;
+}
 
 function isTurbopackRuntimeFrame(frame: SentryStackFrame): boolean {
   const location = frame.abs_path ?? frame.filename ?? "";
@@ -43,7 +50,7 @@ export function isAnonymousTurbopackChunkPushError(event: SentryEventLike): bool
     const callerFrames = frames.filter((frame) => !isTurbopackRuntimeFrame(frame));
     return (
       callerFrames.length > 0 &&
-      callerFrames.every((frame) => frame.filename === "<anonymous>")
+      callerFrames.every(isEvaluatedCodeFrame)
     );
   });
 }

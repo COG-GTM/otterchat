@@ -33,11 +33,11 @@ const MINIFIED_RUNTIME_FRAMES = [
 ];
 
 const ANONYMOUS_CALLER_FRAMES = [
-  { filename: "<anonymous>" },
-  { filename: "<anonymous>" },
+  { filename: "<anonymous>", lineno: 1, colno: 118 },
+  { filename: "<anonymous>", lineno: 1, colno: 32 },
 ];
 
-function otherChunksEvent(frames?: Array<Record<string, string>>) {
+function otherChunksEvent(frames?: Array<Record<string, string | number>>) {
   return {
     exception: {
       values: [
@@ -80,7 +80,17 @@ describe("isAnonymousTurbopackChunkPushError (OTTERCHAT-39)", () => {
     );
     assert.equal(
       isAnonymousTurbopackChunkPushError(
-        otherChunksEvent([{ filename: "<anonymous>" }, realChunkCaller, ...RUNTIME_FRAMES]),
+        otherChunksEvent([ANONYMOUS_CALLER_FRAMES[0], realChunkCaller, ...RUNTIME_FRAMES]),
+      ),
+      false,
+    );
+  });
+
+  it("keeps `otherChunks is not iterable` when the runtime drains its startup queue via native Array.forEach (<anonymous>, no line)", () => {
+    const nativeForEach = { filename: "<anonymous>", function: "Array.forEach" };
+    assert.equal(
+      isAnonymousTurbopackChunkPushError(
+        otherChunksEvent([MINIFIED_RUNTIME_FRAMES[0], nativeForEach, ...MINIFIED_RUNTIME_FRAMES]),
       ),
       false,
     );
