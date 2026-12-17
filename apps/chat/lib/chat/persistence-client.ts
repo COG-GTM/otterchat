@@ -23,6 +23,7 @@ import {
   saveLocalChatSnapshot,
   skipLocalChatAuthorization,
 } from "@/lib/chat/local-store";
+import { stripInlineAttachmentData } from "@/lib/chat/events";
 import type { StorageMode } from "@/lib/chat/types";
 
 export function listClientChats(storageMode: StorageMode) {
@@ -99,7 +100,7 @@ export async function appendClientChatEvent(
     return;
   }
 
-  await appendChatEventAction(input);
+  await appendChatEventAction({ ...input, event: stripInlineAttachmentData(input.event) });
 }
 
 export async function saveClientChatSession(
@@ -127,7 +128,7 @@ export async function saveClientChatSnapshot(
     return;
   }
 
-  await saveChatSnapshotAction(input);
+  await saveChatSnapshotAction({ ...input, events: input.events.map(stripInlineAttachmentData) });
 }
 
 export async function skipClientChatAuthorization(
@@ -140,5 +141,8 @@ export async function skipClientChatAuthorization(
 ) {
   return storageMode === "browser"
     ? skipLocalChatAuthorization(input)
-    : skipChatAuthorizationAction(input);
+    : skipChatAuthorizationAction({
+        ...input,
+        events: input.events.map(stripInlineAttachmentData),
+      });
 }
