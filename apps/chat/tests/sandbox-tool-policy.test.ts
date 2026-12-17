@@ -53,6 +53,18 @@ describe("isSignedInCaller", () => {
     );
   });
 
+  it("rejects eve's localDev identity, which loopback-proxied requests receive without signing in", () => {
+    assert.equal(
+      isSignedInCaller({
+        attributes: {},
+        authenticator: "local-dev",
+        principalId: "local-dev",
+        principalType: "local-dev",
+      } as never),
+      false,
+    );
+  });
+
   it("rejects a neon-auth caller that still carries anonymous markers", () => {
     assert.equal(
       isSignedInCaller({ ...signedInCaller, attributes: { anonymous: "true" } } as never),

@@ -3,7 +3,7 @@ import type { ToolDefinition } from "eve/tools/defaults";
 
 type SessionAuthContext = ApprovalContext["session"]["auth"]["current"];
 
-const SIGNED_IN_AUTHENTICATORS: ReadonlySet<string> = new Set(["neon-auth", "local-dev"]);
+const SIGNED_IN_AUTHENTICATORS: ReadonlySet<string> = new Set(["neon-auth"]);
 
 export const SIGNED_IN_REQUIRED_REASON =
   "Shell and file tools are only available to signed-in users. Ask the user to sign in.";
