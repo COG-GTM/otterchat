@@ -12,6 +12,11 @@ import {
   skipChatAuthorizationAction,
 } from "@/app/actions/chat";
 import {
+  toPersistableChatEvent,
+  toPersistableChatEvents,
+} from "@/lib/chat/attachment-persistence";
+import { hostInlineAttachments } from "@/lib/chat/attachment-upload";
+import {
   appendLocalChatEvent,
   clearLocalChatPendingMessage,
   createLocalChat,
@@ -99,7 +104,12 @@ export async function appendClientChatEvent(
     return;
   }
 
-  await appendChatEventAction(input);
+  const hostedUrls = await hostInlineAttachments([input.event]);
+
+  await appendChatEventAction({
+    ...input,
+    event: toPersistableChatEvent(input.event, hostedUrls),
+  });
 }
 
 export async function saveClientChatSession(
@@ -127,7 +137,12 @@ export async function saveClientChatSnapshot(
     return;
   }
 
-  await saveChatSnapshotAction(input);
+  const hostedUrls = await hostInlineAttachments(input.events);
+
+  await saveChatSnapshotAction({
+    ...input,
+    events: toPersistableChatEvents(input.events, hostedUrls),
+  });
 }
 
 export async function skipClientChatAuthorization(
@@ -138,7 +153,14 @@ export async function skipClientChatAuthorization(
     readonly session: SessionState;
   },
 ) {
-  return storageMode === "browser"
-    ? skipLocalChatAuthorization(input)
-    : skipChatAuthorizationAction(input);
+  if (storageMode === "browser") {
+    return skipLocalChatAuthorization(input);
+  }
+
+  const hostedUrls = await hostInlineAttachments(input.events);
+
+  return skipChatAuthorizationAction({
+    ...input,
+    events: toPersistableChatEvents(input.events, hostedUrls),
+  });
 }
