@@ -22,12 +22,13 @@ describe("Streamdown raw HTML rendering", () => {
     const markdown = [
       "Here is the icon:",
       "",
-      '<div><p><svg viewBox="0 0 10 10"><template><circle r="4" /></template></svg></p></div>',
+      '<div><p><svg viewBox="0 0 10 10"><template><circle r="4" /><text>icon label</text></template></svg></p></div>',
       "",
       "**Done.**",
     ].join("\n");
     const html = render(markdown);
     assert.match(html, /Here is the icon:/);
+    assert.match(html, /icon label/);
     assert.match(html, /Done\./);
   });
 
